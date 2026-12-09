@@ -20,7 +20,7 @@ def test_run_py_live_window_compact_defaults_and_api():
     assert "_window_holder" in run_py
     assert "self.window = None" not in run_py
     assert "def set_window_height(self, height: int):" in run_py
-    assert "min_size=(960, 180) if is_live_mode else (1024, 660)" in run_py
+    assert "min_size=(680, 160) if is_live_mode else (1024, 660)" in run_py
     assert "maximized=False if is_live_mode else True" in run_py
     assert "js_api=window_api" in run_py
 

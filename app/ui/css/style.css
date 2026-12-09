@@ -4442,6 +4442,13 @@ body.live-compact-active .system-landable-bar {
    Keeps System Map, Celestial, Exobiology, Visits, Bio Log, Inspector/Notes,
    and recent 10 system cards; hides heavy filters, pagination, and full scans.
    ========================================================================= */
+body.mode-live #header-logged-group,
+body.mode-live #btn-toggle-layout,
+body.mode-live #share-dropdown-container,
+body.mode-live #current-system-mass-badge,
+body.mode-live #btn-sync-edsm,
+body.mode-live #btn-sync-spansh,
+body.mode-live #btn-sync-traffic,
 body.mode-live #btn-open-region-map,
 body.mode-live #btn-open-extremes,
 body.mode-live #btn-rescan,
@@ -4460,17 +4467,30 @@ body.mode-live #btn-expand-left-controls {
   display: none !important;
 }
 
+body.mode-live header {
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+body.mode-live .left-pane,
 body.mode-live .main-container.layout-2col-left .left-pane {
-  width: 380px !important;
+  width: 340px !important;
   flex-direction: column !important;
 }
 
+body.mode-live .left-controls-col,
+body.mode-live .left-controls-col.collapsed,
 body.mode-live .main-container.layout-2col-left .left-controls-col {
+  display: flex !important;
   width: 100% !important;
   height: auto !important;
   border-right: none !important;
   border-bottom: 1px solid var(--border-color);
   overflow-y: visible !important;
+}
+
+body.mode-live #group-search-controls .collapsible-body {
+  display: block !important;
 }
 
 .system-header-meta-row {
@@ -4481,7 +4501,9 @@ body.mode-live .main-container.layout-2col-left .left-controls-col {
 }
 
 .system-header-meta-row .tag-badge,
-.system-header-meta-row .system-traffic-badge {
+.system-header-meta-row .system-traffic-badge,
+.system-header-meta-row .system-region-badge,
+.system-header-meta-row .system-nebula-badge {
   font-size: 0.68rem !important;
   padding: 1px 6px !important;
   line-height: 1.35;
@@ -4548,6 +4570,7 @@ body.mode-live .main-container.layout-2col-left .left-controls-col {
   .right-pane {
     max-width: 42vw;
   }
+  body.mode-live .left-pane,
   body.mode-live .main-container.layout-2col-left .left-pane {
     width: min(320px, 42vw) !important;
   }

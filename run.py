@@ -285,7 +285,7 @@ def main():
                     if win is None:
                         return
                     try:
-                        cur_w = max(960, int(getattr(win, "width", 1140) or 1140))
+                        cur_w = max(680, int(getattr(win, "width", 940) or 940))
                         win.resize(cur_w, target_h)
                     except Exception:
                         pass
@@ -304,9 +304,9 @@ def main():
             window = webview.create_window(
                 title=win_title,
                 url=url,
-                width=1140 if is_live_mode else 1380,
-                height=270 if is_live_mode else 840,
-                min_size=(960, 180) if is_live_mode else (1024, 660),
+                width=940 if is_live_mode else 1380,
+                height=240 if is_live_mode else 840,
+                min_size=(680, 160) if is_live_mode else (1024, 660),
                 maximized=False if is_live_mode else True,
                 js_api=window_api,
                 background_color="#0a0c10"
