@@ -324,11 +324,13 @@ def get_current_cmdr_location(conn) -> Optional[dict]:
         """)
         row = c.fetchone()
         if not row:
-            # Second try: systems table by last_visited
+            # Second try: systems table by last_visited (visited local systems only)
             c.execute("""
                 SELECT system_address, star_system, star_pos_x, star_pos_y, star_pos_z, last_visited as timestamp
                 FROM systems 
-                WHERE star_pos_x IS NOT NULL AND star_pos_y IS NOT NULL AND star_pos_z IS NOT NULL
+                WHERE COALESCE(visit_count, 0) > 0
+                  AND (is_external = 0 OR is_external IS NULL)
+                  AND star_pos_x IS NOT NULL AND star_pos_y IS NOT NULL AND star_pos_z IS NOT NULL
                 ORDER BY last_visited DESC LIMIT 1
             """)
             row = c.fetchone()
@@ -875,6 +877,11 @@ def get_systems(
 
         conditions = []
         params = []
+
+        # Exclude unvisited / external-cache systems from standard lists and Live views
+        # unless explicitly filtering for shared systems.
+        if not _parse_filter_min_count(is_shared):
+            conditions.append("COALESCE(systems.visit_count, 0) > 0 AND (systems.is_external = 0 OR systems.is_external IS NULL)")
 
         if region_id is not None:
             conn.create_function("ED_REGION_ID", 2, find_region_id)

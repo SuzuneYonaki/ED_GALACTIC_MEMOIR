@@ -286,13 +286,13 @@ class JournalParser:
         if cfg.get("mode") not in ("both", "tts"):
             return False
 
-        if cfg.get("engine") == "webspeech":
+        if cfg.get("engine") != "voicevox":
             return False
 
         if not bio_predictions:
             return False
 
-        alert_key = (sys_addr or 0, body_id or 0, body_name)
+        alert_key = (sys_addr or 0, body_name)
         if alert_key in self._announced_high_bio_bodies:
             return False
 
@@ -375,7 +375,7 @@ class JournalParser:
         if mode not in ("both", "tts"):
             return False
 
-        if cfg.get("engine") == "webspeech":
+        if cfg.get("engine") != "voicevox":
             return False
 
         # Alert key for deduplication
@@ -1933,8 +1933,9 @@ class JournalParser:
                     has_landable, has_high_g, has_anomalies, first_discovered_bodies, has_first_discover,
                     avg_landable_radius, mining_scout_grade, system_age_my,
                     main_star_subclass,
-                    main_star_mass, total_system_mass
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    main_star_mass, total_system_mass,
+                    visit_count, is_external
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
                 ON CONFLICT(system_address) DO UPDATE SET
                     scanned_bodies = excluded.scanned_bodies,
                     main_star_type = COALESCE(excluded.main_star_type, systems.main_star_type),

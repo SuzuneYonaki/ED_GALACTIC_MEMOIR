@@ -629,8 +629,8 @@ async function selectSystem(systemAddress, preserveSelectedBody = false, resetJu
         state.selectedBody = data.bodies[0];
       }
 
-      // Check high value bio alert (40M+ Cr) on 1st discover systems
-      if (ttsState.highBioEnabled) {
+      // Check high value bio alert (40M+ Cr) on 1st discover systems (live events only)
+      if (isLiveGggTrigger && ttsState.highBioEnabled) {
         data.bodies.forEach(b => {
           checkAndAnnounceHighBioBody(data.system, b);
         });
@@ -4927,7 +4927,7 @@ function checkAndAnnounceHighBioBody(sysData, bodyData) {
       playHighBioBuzzer();
     }
     if (ttsState.highBioMode === 'tts' || ttsState.highBioMode === 'both') {
-      if (ttsState.engine === 'webspeech') {
+      if (ttsState.engine !== 'voicevox') {
         setTimeout(() => {
           playWebSpeech(msg);
         }, ttsState.highBioMode === 'both' ? 600 : 0);
@@ -4986,7 +4986,7 @@ function checkAndAnnounceGggBody(sysData, bodyData) {
   }
 
   if (mode === 'both' || mode === 'tts') {
-    if (ttsState.engine === 'webspeech') {
+    if (ttsState.engine !== 'voicevox') {
       const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
       const defaultJaTpl = '{body}はグリーンガスジャイアント、目視確認を推奨。種別は、{variant}です。';
       const defaultEnTpl = '{body} is a Green Gas Giant, visual confirmation recommended. Type is {variant}.';
