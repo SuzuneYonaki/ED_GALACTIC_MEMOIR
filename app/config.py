@@ -59,6 +59,16 @@ def _resolve_default_journal_dir() -> Path:
 
 DEFAULT_JOURNAL_DIR = _resolve_default_journal_dir()
 
+# App Mode ("explorer" or "live")
+def get_app_mode() -> str:
+    if "--live" in sys.argv:
+        return "live"
+    env_mode = os.environ.get("ED_MEMOIR_MODE", "").strip().lower()
+    return "live" if env_mode == "live" else "explorer"
+
+
+APP_MODE = get_app_mode()
+
 # Server Config
 HOST = "127.0.0.1"
-PORT = 8686
+PORT = 8687 if APP_MODE == "live" else 8686

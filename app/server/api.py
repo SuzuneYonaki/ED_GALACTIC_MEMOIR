@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import DEFAULT_JOURNAL_DIR, BASE_DIR, DATA_DIR, APP_VERSION
+from app.config import DEFAULT_JOURNAL_DIR, BASE_DIR, DATA_DIR, APP_VERSION, APP_MODE, PORT, get_app_mode
 from app.db.database import (
     get_db_connection, init_db, get_mining_sites, checkpoint_wal,
     add_manual_mining_site, update_mining_site, delete_mining_site, save_or_merge_mining_site,
@@ -226,8 +226,10 @@ async def on_startup():
     # TTS start + settings sync is owned by the tts addon (addons/tts/addon.py)
     # now; it registers its own startup hook via ctx.on_startup(...).
     await addon_manager.run_startup_hooks()
-    # Trigger background parse automatically on startup in separate thread
-    threading.Thread(target=run_background_parse, daemon=True).start()
+    # In explorer mode, trigger background full parse automatically on startup.
+    # In live companion mode, skip historical batch scan and rely purely on JournalWatcher.
+    if get_app_mode() != "live":
+        threading.Thread(target=run_background_parse, daemon=True).start()
 
 @app.on_event("shutdown")
 async def on_shutdown():
@@ -2631,6 +2633,15 @@ def trigger_scan(background_tasks: BackgroundTasks, force: bool = False):
 @app.get("/api/scan_status")
 def get_scan_status():
     return scan_state
+
+@app.get("/api/app_mode")
+def get_app_mode_endpoint():
+    mode = get_app_mode()
+    return {
+        "mode": mode,
+        "port": 8687 if mode == "live" else 8686,
+        "version": APP_VERSION,
+    }
 
 @app.post("/api/scan_codex_history")
 def scan_codex_history_endpoint():

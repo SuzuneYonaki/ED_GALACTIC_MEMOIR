@@ -15,7 +15,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = io.StringIO()
 
-from app.config import HOST, BASE_DIR, DATA_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
+from app.config import HOST, PORT, APP_MODE, BASE_DIR, DATA_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
 from app.db.database import checkpoint_wal, init_db
 from app.server.api import app
 
@@ -234,10 +234,10 @@ def main():
 
     # 1. Startup safety: Terminate stale instances
     cleanup_stale_instances()
-    free_port_if_stale(8686)
+    free_port_if_stale(PORT)
 
     # 2. Start server with automatic port migration
-    runner = ResilientServerRunner(host=HOST, start_port=8686, max_tries=30)
+    runner = ResilientServerRunner(host=HOST, start_port=PORT, max_tries=30)
     runner.start_in_background()
 
     # Wait for runner to find a port and start
@@ -269,8 +269,13 @@ def main():
     else:
         # Create Desktop Window with pywebview using dedicated cache directory
         if is_ready:
+            win_title = (
+                f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION}) - Companion"
+                if APP_MODE == "live"
+                else f"ED GALACTIC MEMOIR (v{APP_VERSION}) - Your Flight Log, Your Legacy."
+            )
             window = webview.create_window(
-                title=f"ED GALACTIC MEMOIR (v{APP_VERSION}) - Your Flight Log, Your Legacy.",
+                title=win_title,
                 url=url,
                 width=1380,
                 height=840,
