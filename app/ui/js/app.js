@@ -652,6 +652,7 @@ async function selectSystem(systemAddress, preserveSelectedBody = false, resetJu
 
     renderSystemHeader();
     renderCurrentView();
+    if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
     if (state.jumpState === 'idle' || state.jumpState === 'scanned') {
       renderBodyInspector();
     }
@@ -798,6 +799,7 @@ function switchCenterPaneView(viewName, options = {}) {
 
   updateViewButtons();
   renderCurrentView();
+  if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
 }
 
 const CENTER_PANE_TAB_KEY_MAP = {
@@ -2378,6 +2380,7 @@ function initPaneManager() {
     } catch (e) {}
     setTimeout(() => {
       window.dispatchEvent(new Event('resize'));
+      if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
     }, 260);
   }
 
@@ -2403,6 +2406,7 @@ function initPaneManager() {
     } catch (e) {}
     setTimeout(() => {
       window.dispatchEvent(new Event('resize'));
+      if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
     }, 260);
   }
 
@@ -2568,6 +2572,7 @@ function initPaneManager() {
 
     setTimeout(() => {
       window.dispatchEvent(new Event('resize'));
+      if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
     }, 260);
   }
 
@@ -4591,6 +4596,9 @@ async function initAppMode() {
     }
     if (typeof window.setSidePanesCollapsed === 'function') {
       window.setSidePanesCollapsed(true, true);
+    }
+    if (typeof scheduleLiveWindowFit === 'function') {
+      scheduleLiveWindowFit();
     }
   }
   if (state.appMode === 'live' && !state.liveSyncEnabled) {
@@ -7262,6 +7270,91 @@ function initGalacticExtremes() {
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
+}
+
+let liveWindowFitTimer = null;
+let liveExpandedWindowHeight = 680;
+
+function isAnyModalOpenForLiveFit() {
+  const overlays = document.querySelectorAll('.modal-overlay, .modal');
+  for (const el of overlays) {
+    const cs = window.getComputedStyle(el);
+    if (cs && cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function syncLiveWindowHeight() {
+  if (state.appMode !== 'live') return;
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || typeof api.set_window_height !== 'function') return;
+
+  const panes = (typeof window.getSidePanesCollapsed === 'function')
+    ? window.getSidePanesCollapsed()
+    : { left: true, right: true };
+  const viewClosed = !state.currentView;
+  const modalOpen = isAnyModalOpenForLiveFit();
+
+  if (viewClosed && panes.left && panes.right && !modalOpen) {
+    if (window.outerHeight && window.outerHeight >= 440) {
+      liveExpandedWindowHeight = window.outerHeight;
+    }
+    const headerEl = document.querySelector('header');
+    const sysHeaderEl = document.querySelector('.system-header-bar');
+    const stripEl = document.getElementById('live-compact-hud-strip');
+    const viewCtrlEl = document.querySelector('.map-view-controls');
+
+    let contentH = 0;
+    [headerEl, sysHeaderEl, stripEl, viewCtrlEl].forEach((el) => {
+      if (el && el.offsetHeight > 0) {
+        contentH += el.getBoundingClientRect().height;
+      }
+    });
+    if (contentH <= 0) return;
+
+    const rawChrome = (window.outerHeight && window.innerHeight)
+      ? (window.outerHeight - window.innerHeight)
+      : 40;
+    const chromeH = (rawChrome >= 16 && rawChrome <= 120) ? rawChrome : 40;
+    const targetH = Math.max(180, Math.ceil(contentH + chromeH + 6));
+
+    if (!window.outerHeight || Math.abs(window.outerHeight - targetH) > 8) {
+      api.set_window_height(targetH);
+    }
+  } else {
+    const targetExpanded = Math.max(560, liveExpandedWindowHeight || 680);
+    if (window.outerHeight && window.outerHeight < 480) {
+      api.set_window_height(targetExpanded);
+    }
+  }
+}
+
+function scheduleLiveWindowFit(delayMs = 60) {
+  if (state.appMode !== 'live') return;
+  if (liveWindowFitTimer) clearTimeout(liveWindowFitTimer);
+  liveWindowFitTimer = setTimeout(() => {
+    liveWindowFitTimer = null;
+    syncLiveWindowHeight();
+  }, delayMs);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pywebviewready', () => {
+    scheduleLiveWindowFit(80);
+  });
+  if (typeof MutationObserver !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+      const modals = document.querySelectorAll('.modal-overlay, .modal');
+      if (modals.length > 0) {
+        const obs = new MutationObserver(() => {
+          if (state.appMode === 'live') scheduleLiveWindowFit(50);
+        });
+        modals.forEach((m) => obs.observe(m, { attributes: true, attributeFilter: ['style', 'class'] }));
+      }
+    });
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

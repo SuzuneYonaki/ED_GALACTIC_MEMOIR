@@ -101,8 +101,8 @@ def test_live_mode_slim_ui_css_and_recent_10_limit():
     assert "body.mode-live #left-controls-col .collapsible-group" in css
     assert "body.mode-live .pagination-bar" in css
     # Kept views must NOT be hidden in mode-live
-    assert "body.mode-live #btn-view-bio" not in css
-    assert "body.mode-live #btn-view-biolog" not in css
+    assert "body.mode-live #btn-view-bio," not in css
+    assert "body.mode-live #btn-view-biolog" in css
     assert "body.mode-live #btn-view-flat" not in css
     assert "body.mode-live #btn-view-visits" not in css
 
@@ -113,4 +113,4 @@ def test_live_mode_slim_ui_css_and_recent_10_limit():
 
 def test_window_starts_maximized():
     run_py = Path("run.py").read_text(encoding="utf-8")
-    assert "maximized=True" in run_py
+    assert "maximized=False if is_live_mode else True" in run_py

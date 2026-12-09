@@ -268,21 +268,40 @@ def main():
         os._exit(0)
     else:
         # Create Desktop Window with pywebview using dedicated cache directory
+        class _WindowApi:
+            def __init__(self):
+                self.window = None
+
+            def set_window_height(self, height: int):
+                if self.window is None:
+                    return {"ok": False}
+                try:
+                    target_h = max(180, int(height))
+                    cur_w = max(960, int(getattr(self.window, "width", 1140) or 1140))
+                    self.window.resize(cur_w, target_h)
+                    return {"ok": True, "width": cur_w, "height": target_h}
+                except Exception as exc:
+                    return {"ok": False, "error": str(exc)}
+
+        window_api = _WindowApi()
         if is_ready:
+            is_live_mode = (APP_MODE == "live")
             win_title = (
                 f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION}) - Companion"
-                if APP_MODE == "live"
+                if is_live_mode
                 else f"ED GALACTIC MEMOIR (v{APP_VERSION}) - Your Flight Log, Your Legacy."
             )
             window = webview.create_window(
                 title=win_title,
                 url=url,
-                width=1380,
-                height=840,
-                min_size=(1024, 660),
-                maximized=True,
+                width=1140 if is_live_mode else 1380,
+                height=270 if is_live_mode else 840,
+                min_size=(960, 180) if is_live_mode else (1024, 660),
+                maximized=False if is_live_mode else True,
+                js_api=window_api,
                 background_color="#0a0c10"
             )
+            window_api.window = window
         else:
             # Fallback error screen if server failed to start
             error_html = """
