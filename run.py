@@ -280,6 +280,7 @@ def main():
                 width=1380,
                 height=840,
                 min_size=(1024, 660),
+                maximized=True,
                 background_color="#0a0c10"
             )
         else:

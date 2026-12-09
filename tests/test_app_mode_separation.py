@@ -109,3 +109,8 @@ def test_live_mode_slim_ui_css_and_recent_10_limit():
     app_js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "limit: '10'" in app_js
     assert "state.appMode === 'live'" in app_js
+
+
+def test_window_starts_maximized():
+    run_py = Path("run.py").read_text(encoding="utf-8")
+    assert "maximized=True" in run_py
