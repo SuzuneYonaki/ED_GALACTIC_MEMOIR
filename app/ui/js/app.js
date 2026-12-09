@@ -513,6 +513,9 @@ async function fetchSystems(options = {}) {
         limit: '10',
       })
     : params;
+  if (state.appMode === 'live' && state.filters && state.filters.q) {
+    fetchParams.set('q', state.filters.q);
+  }
 
   try {
     const res = await fetch(`/api/systems?${fetchParams.toString()}`);
