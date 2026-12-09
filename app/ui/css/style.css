@@ -4423,6 +4423,7 @@ body.live-compact-active .system-landable-bar {
 body.mode-live #btn-open-region-map,
 body.mode-live #btn-open-extremes,
 body.mode-live #btn-rescan,
+body.mode-live #btn-view-sysmap,
 body.mode-live #btn-view-orrery,
 body.mode-live #btn-view-physics,
 body.mode-live #left-controls-col .collapsible-group,
@@ -4446,6 +4447,10 @@ body.mode-live .main-container.layout-2col-left .left-controls-col {
   border-right: none !important;
   border-bottom: 1px solid var(--border-color);
   overflow-y: visible !important;
+}
+
+.map-content-area.is-view-closed {
+  display: none !important;
 }
 
 body.mode-live .main-container.layout-2col-left .left-cards-col {

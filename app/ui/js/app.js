@@ -776,12 +776,23 @@ function updateViewButtons() {
   }
 }
 
-function switchCenterPaneView(viewName) {
+function switchCenterPaneView(viewName, options = {}) {
   const modSettings = (typeof getModuleSettings === 'function') ? getModuleSettings() : {};
-  if ((viewName === 'bio' || viewName === 'biolog') && modSettings.exobiology === false) return;
-  if (viewName === 'mining' && modSettings.rhino === false) return;
+  if (viewName && (viewName === 'bio' || viewName === 'biolog') && modSettings.exobiology === false) return;
+  if (viewName && viewName === 'mining' && modSettings.rhino === false) return;
+  if (state.appMode === 'live' && viewName === 'sysmap') {
+    viewName = null;
+  }
 
-  state.currentView = viewName;
+  if (options.forceClose || viewName === null) {
+    state.currentView = null;
+  } else if (!options.forceOpen && state.currentView === viewName) {
+    // Push-on / Push-off toggle behavior: clicking active view closes lower panel
+    state.currentView = null;
+  } else {
+    state.currentView = viewName;
+  }
+
   updateViewButtons();
   renderCurrentView();
 }
@@ -1202,6 +1213,14 @@ function saveCurrentSysmapScroll() {
 function renderCurrentView() {
   saveCurrentSysmapScroll();
   const container = document.getElementById('map-content');
+  if (!container) return;
+
+  if (!state.currentView || (state.appMode === 'live' && state.currentView === 'sysmap')) {
+    container.innerHTML = '';
+    container.classList.add('is-view-closed');
+    return;
+  }
+  container.classList.remove('is-view-closed');
   container.innerHTML = '';
 
   if (state.currentView === 'biolog') {
@@ -4455,7 +4474,9 @@ function handleLiveJournalEvent(eventName, eventData) {
     state.jumpState = 'arrived_waiting_fss';
     state.targetJumpSystem = eventData.StarSystem || '';
     clearSystemBioSummary();
-    switchCenterPaneView('sysmap');
+    if (state.appMode !== 'live') {
+      switchCenterPaneView('sysmap', { forceOpen: true });
+    }
     scheduleLiveSystemRefresh(eventData.SystemAddress, true, eventData.StarSystem || '');
   } else if (eventName === 'FSSDiscoveryScan') {
     state.jumpState = 'scanned';
@@ -4561,6 +4582,14 @@ async function initAppMode() {
     state.appMode = 'explorer';
   }
   updateSwitchButtonUI(state.appMode);
+  if (state.appMode === 'live') {
+    if (state.currentView === 'sysmap') {
+      switchCenterPaneView(null, { forceClose: true });
+    }
+    if (typeof window.setSidePanesCollapsed === 'function') {
+      window.setSidePanesCollapsed(true, true);
+    }
+  }
   if (state.appMode === 'live' && !state.liveSyncEnabled) {
     state.liveSyncEnabled = true;
     if (typeof updateLiveSyncButtonUI === 'function') updateLiveSyncButtonUI();
