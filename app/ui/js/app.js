@@ -71,6 +71,7 @@ let state = {
   bodySortOrder: 'asc',
   page: 1,
   limit: 50,
+  appMode: 'explorer',
   liveSyncEnabled: false,
   liveCompactEnabled: (typeof localStorage !== 'undefined' ? localStorage.getItem('ed_live_compact_mode') === 'true' : false),
   liveCompactAutoCollapse: (typeof localStorage !== 'undefined' ? localStorage.getItem('ed_live_compact_auto_panes') !== 'false' : true),
@@ -2748,9 +2749,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof checkForAppUpdate === 'function') {
     checkForAppUpdate();
   }
-  fetchGlobalStats();
-  fetchSystems();
-  checkScanOnStartup();
+  initAppMode().then(() => {
+    fetchGlobalStats();
+    fetchSystems();
+    if (state.appMode !== 'live') {
+      checkScanOnStartup();
+    }
+  });
 
   // Language Switchers (Header)
   document.getElementById('btn-lang-ja')?.addEventListener('click', () => setLanguage('ja'));
@@ -4505,6 +4510,76 @@ function connectLiveWebSocket() {
     };
   } catch (err) {
     liveWsRetryTimeout = setTimeout(connectLiveWebSocket, 2000);
+  }
+}
+
+async function initAppMode() {
+  const btn = document.getElementById('btn-switch-app-mode');
+  const iconEl = document.getElementById('switch-mode-icon');
+  const textEl = document.getElementById('switch-mode-text');
+
+  function updateSwitchButtonUI(mode) {
+    const isLiveApp = (mode === 'live');
+    document.body.classList.toggle('mode-live', isLiveApp);
+    if (!btn) return;
+    if (isLiveApp) {
+      if (iconEl) iconEl.textContent = '🔭';
+      if (textEl) {
+        textEl.setAttribute('data-i18n', 'btn_switch_to_explorer');
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_explorer') : null) || '探索モードへ切替';
+      }
+      btn.setAttribute('data-i18n-title', 'tip_switch_to_explorer');
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_explorer') : null) || '探索・分析フル機能アプリへ切り替えます';
+    } else {
+      if (iconEl) iconEl.textContent = '📡';
+      if (textEl) {
+        textEl.setAttribute('data-i18n', 'btn_switch_to_live');
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_live') : null) || 'Live伴走へ切替';
+      }
+      btn.setAttribute('data-i18n-title', 'tip_switch_to_live');
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_live') : null) || 'Live伴走専用アプリへ切り替えます';
+    }
+  }
+
+  try {
+    const res = await fetch('/api/app_mode');
+    if (res.ok) {
+      const data = await res.json();
+      state.appMode = data.mode === 'live' ? 'live' : 'explorer';
+    }
+  } catch (e) {
+    state.appMode = 'explorer';
+  }
+  updateSwitchButtonUI(state.appMode);
+
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const targetMode = state.appMode === 'live' ? 'explorer' : 'live';
+      btn.disabled = true;
+      if (textEl) textEl.textContent = (typeof t === 'function' ? t('switching_mode_status') : null) || '⏳ 切り替え中...';
+      try {
+        const res = await fetch('/api/switch_mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target_mode: targetMode })
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || `HTTP ${res.status}`);
+        }
+      } catch (err) {
+        console.error('Mode switch failed:', err);
+        btn.disabled = false;
+        updateSwitchButtonUI(state.appMode);
+        const failMsg = (typeof t === 'function' ? t('switch_mode_failed') : null) || '❌ モード切り替えに失敗しました';
+        if (typeof showAppConfirm === 'function') {
+          await showAppConfirm(`${failMsg}: ${err.message}`);
+        } else {
+          alert(`${failMsg}: ${err.message}`);
+        }
+      }
+    });
   }
 }
 

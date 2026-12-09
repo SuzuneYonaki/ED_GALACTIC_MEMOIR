@@ -2556,52 +2556,31 @@ def toggle_addon(addon_id: str, body: AddonToggleRequest):
     addon_manager.set_enabled(addon_id, body.enabled)
     return {"status": "success", "restart_required": True}
 
-@app.post("/api/app/restart")
-def restart_app():
-    """Relaunches the app process (used after toggling addons, which only
-    take effect on the next startup). Flushes the SQLite WAL first, then
-    spawns a fresh, fully-detached process and exits this one -- pywebview's
-    window runs on this same process's main thread, so exiting closes it and
-    the new process opens its own window."""
-    def _log_restart(msg: str):
+def _spawn_detached_and_exit(args: list, env_overrides: Optional[dict] = None, log_tag: str = "Restart"):
+    """Flushes SQLite WAL, spawns a detached child process stripping PyInstaller env vars, and exits."""
+    def _log(msg: str):
         try:
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             with open(DATA_DIR / "run.log", "a", encoding="utf-8") as f:
-                f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] [Restart] {msg}\n")
+                f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] [{log_tag}] {msg}\n")
         except Exception:
             pass
 
-    def _do_restart():
-        time.sleep(0.5)
+    def _worker():
+        time.sleep(0.35)
         try:
             checkpoint_wal()
         except Exception as e:
-            _log_restart(f"WAL checkpoint failed: {e}")
+            _log(f"WAL checkpoint failed: {e}")
         try:
-            if getattr(sys, 'frozen', False):
-                args = [sys.executable]
-            else:
-                args = [sys.executable, str(BASE_DIR / "run.py")] + sys.argv[1:]
-
-            # PyInstaller's onefile bootloader tags this process's own
-            # environment with internal bookkeeping vars (_MEIPASS2 and
-            # friends) pointing at ITS extraction directory. subprocess.Popen
-            # inherits the full environment by default, so the child would
-            # inherit those vars, get confused about where its own bundled
-            # DLLs (e.g. _sqlite3's) live, and fail to import them --
-            # exactly the "DLL load failed while importing _sqlite3" crash
-            # this was producing. Strip them so the child extracts and boots
-            # as a genuinely fresh instance.
             child_env = os.environ.copy()
             for key in list(child_env.keys()):
                 if key.startswith("_MEI") or key.startswith("_PYI"):
                     del child_env[key]
+            if env_overrides:
+                child_env.update(env_overrides)
 
             popen_kwargs = {
-                # A windowed (console=False) build has no valid OS-level
-                # stdio handles; subprocess.Popen() would otherwise try to
-                # inherit them and raise OSError: [WinError 6] The handle
-                # is invalid. Redirect explicitly instead of inheriting.
                 "stdin": subprocess.DEVNULL,
                 "stdout": subprocess.DEVNULL,
                 "stderr": subprocess.DEVNULL,
@@ -2609,18 +2588,58 @@ def restart_app():
                 "env": child_env,
             }
             if os.name == "nt":
-                # Let the child survive independently of our imminent
-                # os._exit(0) without tying it to our (soon-gone) process
-                # group.
                 popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
             subprocess.Popen(args, **popen_kwargs)
-            _log_restart(f"Relaunched: {args}")
+            _log(f"Launched: {args}")
         except Exception as e:
-            _log_restart(f"Failed to relaunch: {e}")
+            _log(f"Failed to launch: {e}")
             return
         os._exit(0)
-    threading.Thread(target=_do_restart, daemon=True).start()
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+@app.post("/api/app/restart")
+def restart_app():
+    """Relaunches the app process preserving current mode."""
+    current_mode = get_app_mode()
+    if getattr(sys, 'frozen', False):
+        args = [sys.executable]
+    else:
+        entry = "run_live.py" if current_mode == "live" else "run.py"
+        args = [sys.executable, str(BASE_DIR / entry)] + sys.argv[1:]
+    _spawn_detached_and_exit(args, env_overrides={"ED_MEMOIR_MODE": current_mode}, log_tag="Restart")
     return {"status": "restarting"}
+
+
+class SwitchModeRequest(BaseModel):
+    target_mode: str
+
+
+@app.post("/api/switch_mode")
+def switch_app_mode(req: SwitchModeRequest):
+    """Switches between 'explorer' and 'live' companion executables (or scripts in dev mode)."""
+    target = (req.target_mode or "").strip().lower()
+    if target not in ("explorer", "live"):
+        return JSONResponse({"error": "target_mode must be 'explorer' or 'live'"}, status_code=400)
+
+    if getattr(sys, 'frozen', False):
+        exe_dir = Path(sys.executable).resolve().parent
+        target_exe_name = "ED_GALACTIC_MEMOIR_LIVE.exe" if target == "live" else "ED_GALACTIC_MEMOIR.exe"
+        target_exe = exe_dir / target_exe_name
+        if not target_exe.is_file():
+            return JSONResponse(
+                {"error": f"{target_exe_name} not found in {exe_dir}"},
+                status_code=404,
+            )
+        args = [str(target_exe)]
+    else:
+        entry = "run_live.py" if target == "live" else "run.py"
+        extra_args = [a for a in sys.argv[1:] if a != "--live"]
+        args = [sys.executable, str(BASE_DIR / entry)] + extra_args
+
+    _spawn_detached_and_exit(args, env_overrides={"ED_MEMOIR_MODE": target}, log_tag="SwitchMode")
+    return {"status": "switching", "target_mode": target}
 
 @app.post("/api/scan_now")
 def trigger_scan(background_tasks: BackgroundTasks, force: bool = False):
