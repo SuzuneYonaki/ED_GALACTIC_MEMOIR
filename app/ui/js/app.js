@@ -7274,6 +7274,7 @@ function initGalacticExtremes() {
 
 let liveWindowFitTimer = null;
 let liveExpandedWindowHeight = 680;
+let lastLiveRequestedHeight = null;
 
 function isAnyModalOpenForLiveFit() {
   const overlays = document.querySelectorAll('.modal-overlay, .modal');
@@ -7320,18 +7321,24 @@ function syncLiveWindowHeight() {
     const chromeH = (rawChrome >= 16 && rawChrome <= 120) ? rawChrome : 40;
     const targetH = Math.max(180, Math.ceil(contentH + chromeH + 6));
 
-    if (!window.outerHeight || Math.abs(window.outerHeight - targetH) > 8) {
+    const alreadyClose = (lastLiveRequestedHeight !== null && Math.abs(lastLiveRequestedHeight - targetH) <= 12)
+      || (window.outerHeight && Math.abs(window.outerHeight - targetH) <= 12);
+    if (!alreadyClose) {
+      lastLiveRequestedHeight = targetH;
       api.set_window_height(targetH);
     }
   } else {
     const targetExpanded = Math.max(560, liveExpandedWindowHeight || 680);
     if (window.outerHeight && window.outerHeight < 480) {
-      api.set_window_height(targetExpanded);
+      if (lastLiveRequestedHeight === null || Math.abs(lastLiveRequestedHeight - targetExpanded) > 12) {
+        lastLiveRequestedHeight = targetExpanded;
+        api.set_window_height(targetExpanded);
+      }
     }
   }
 }
 
-function scheduleLiveWindowFit(delayMs = 60) {
+function scheduleLiveWindowFit(delayMs = 80) {
   if (state.appMode !== 'live') return;
   if (liveWindowFitTimer) clearTimeout(liveWindowFitTimer);
   liveWindowFitTimer = setTimeout(() => {
@@ -7342,19 +7349,8 @@ function scheduleLiveWindowFit(delayMs = 60) {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pywebviewready', () => {
-    scheduleLiveWindowFit(80);
+    scheduleLiveWindowFit(120);
   });
-  if (typeof MutationObserver !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => {
-      const modals = document.querySelectorAll('.modal-overlay, .modal');
-      if (modals.length > 0) {
-        const obs = new MutationObserver(() => {
-          if (state.appMode === 'live') scheduleLiveWindowFit(50);
-        });
-        modals.forEach((m) => obs.observe(m, { attributes: true, attributeFilter: ['style', 'class'] }));
-      }
-    });
-  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

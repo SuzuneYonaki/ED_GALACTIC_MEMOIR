@@ -17,16 +17,25 @@ def test_css_hides_pane_expand_tabs_and_biolog_in_live():
 def test_run_py_live_window_compact_defaults_and_api():
     run_py = Path("run.py").read_text(encoding="utf-8")
     assert "class _WindowApi:" in run_py
+    assert "_window_holder" in run_py
+    assert "self.window = None" not in run_py
     assert "def set_window_height(self, height: int):" in run_py
     assert "min_size=(960, 180) if is_live_mode else (1024, 660)" in run_py
     assert "maximized=False if is_live_mode else True" in run_py
     assert "js_api=window_api" in run_py
 
 
+def test_config_splits_webview_cache_by_mode():
+    cfg = Path("app/config.py").read_text(encoding="utf-8")
+    assert "webview_cache_live" in cfg
+    assert "webview_cache" in cfg
+
+
 def test_app_js_auto_fits_live_window_height():
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "function syncLiveWindowHeight()" in js
-    assert "function scheduleLiveWindowFit(delayMs = 60)" in js
+    assert "function scheduleLiveWindowFit(delayMs = 80)" in js
     assert "api.set_window_height(targetH)" in js
     assert "api.set_window_height(targetExpanded)" in js
     assert "window.addEventListener('pywebviewready'" in js
+    assert "MutationObserver" not in js

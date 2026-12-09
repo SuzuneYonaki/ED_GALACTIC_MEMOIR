@@ -2,7 +2,7 @@ import os
 import sys
 from pathlib import Path
 
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 
 # PyInstaller one-file extraction support
 if getattr(sys, 'frozen', False):
@@ -22,13 +22,15 @@ DATA_DIR.mkdir(exist_ok=True)
 EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
 ADDONS_DIR.mkdir(exist_ok=True)
 
-# Separate WebView2 cache completely from user DATA_DIR to prevent locks and bloat
+# Separate WebView2 cache completely from user DATA_DIR (and per mode) to prevent locks and bloat
+_is_live_cache = "--live" in sys.argv or os.environ.get("ED_MEMOIR_MODE", "").strip().lower() == "live"
+_cache_dir_name = "webview_cache_live" if _is_live_cache else "webview_cache"
 local_app_data = os.environ.get("LOCALAPPDATA")
 if local_app_data:
-    WEBVIEW_CACHE_DIR = Path(local_app_data) / "ED_Journal_Analyzer" / "webview_cache"
+    WEBVIEW_CACHE_DIR = Path(local_app_data) / "ED_Journal_Analyzer" / _cache_dir_name
 else:
     import tempfile
-    WEBVIEW_CACHE_DIR = Path(tempfile.gettempdir()) / "ED_Journal_Analyzer" / "webview_cache"
+    WEBVIEW_CACHE_DIR = Path(tempfile.gettempdir()) / "ED_Journal_Analyzer" / _cache_dir_name
 WEBVIEW_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = DATA_DIR / "elite_journal.db"

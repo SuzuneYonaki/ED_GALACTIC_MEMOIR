@@ -268,20 +268,30 @@ def main():
         os._exit(0)
     else:
         # Create Desktop Window with pywebview using dedicated cache directory
-        class _WindowApi:
-            def __init__(self):
-                self.window = None
+        # Keep window reference outside _WindowApi so pywebview never reflects
+        # window.native (WinForms/WebView2 COM) into JS.
+        _window_holder = {"window": None}
 
+        class _WindowApi:
             def set_window_height(self, height: int):
-                if self.window is None:
-                    return {"ok": False}
                 try:
                     target_h = max(180, int(height))
-                    cur_w = max(960, int(getattr(self.window, "width", 1140) or 1140))
-                    self.window.resize(cur_w, target_h)
-                    return {"ok": True, "width": cur_w, "height": target_h}
-                except Exception as exc:
-                    return {"ok": False, "error": str(exc)}
+                except (TypeError, ValueError):
+                    return {"ok": False}
+
+                def _resize_async():
+                    time.sleep(0.04)
+                    win = _window_holder.get("window")
+                    if win is None:
+                        return
+                    try:
+                        cur_w = max(960, int(getattr(win, "width", 1140) or 1140))
+                        win.resize(cur_w, target_h)
+                    except Exception:
+                        pass
+
+                threading.Thread(target=_resize_async, daemon=True).start()
+                return {"ok": True, "height": target_h}
 
         window_api = _WindowApi()
         if is_ready:
@@ -301,7 +311,7 @@ def main():
                 js_api=window_api,
                 background_color="#0a0c10"
             )
-            window_api.window = window
+            _window_holder["window"] = window
         else:
             # Fallback error screen if server failed to start
             error_html = """
