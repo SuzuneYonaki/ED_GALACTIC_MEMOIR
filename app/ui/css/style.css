@@ -205,9 +205,10 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-  gap: 10px;
+  gap: 6px 10px;
 }
 
 .logo-area {
@@ -1584,10 +1585,12 @@ header {
 .system-header-bar {
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
-  padding: 12px 18px;
+  padding: 10px 16px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 14px;
 }
 
 .system-title-row {
@@ -1629,11 +1632,12 @@ header {
 }
 
 .map-view-controls {
-  padding: 8px 18px;
+  padding: 8px 14px;
   background: rgba(18, 22, 31, 0.8);
   border-bottom: 1px solid var(--border-color);
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   align-items: center;
   font-size: 0.78rem;
 }
@@ -1642,17 +1646,35 @@ header {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  padding: 4px 10px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
   border-radius: 4px;
   cursor: pointer;
   font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .view-btn.active {
   background: var(--ed-orange);
   color: #000;
-  font-weight: bold;
+  font-weight: 600;
   border-color: var(--ed-orange);
+}
+
+#bio-filter-hide-completed-container,
+#body-sort-wrapper {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .map-content-area {
@@ -4451,6 +4473,38 @@ body.mode-live .main-container.layout-2col-left .left-controls-col {
 
 .map-content-area.is-view-closed {
   display: none !important;
+}
+
+@media (max-width: 1180px) {
+  header {
+    padding: 5px 10px;
+    gap: 5px 8px;
+  }
+  .logo-title {
+    font-size: 1.05rem;
+    letter-spacing: 1px;
+  }
+  .system-header-bar {
+    padding: 8px 12px;
+    gap: 8px 10px;
+  }
+  .current-system-name {
+    font-size: 1.18rem;
+  }
+  .system-total-payout {
+    width: 100%;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .left-pane {
+    max-width: 42vw;
+  }
+  .right-pane {
+    max-width: 42vw;
+  }
+  body.mode-live .main-container.layout-2col-left .left-pane {
+    width: min(320px, 42vw) !important;
+  }
 }
 
 body.mode-live .main-container.layout-2col-left .left-cards-col {
