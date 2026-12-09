@@ -2058,7 +2058,7 @@ body.resizing-pane .pane-resizer {
   pointer-events: auto !important;
 }
 
-/* Floating Pane Expand Handles on Center Pane */
+/* Floating Pane Expand Handles on Center Pane (superseded by header pane toggles to prevent badge overlap) */
 .pane-expand-tab-left,
 .pane-expand-tab-right {
   position: absolute;
@@ -2071,7 +2071,7 @@ body.resizing-pane .pane-resizer {
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  display: none;
+  display: none !important;
   align-items: center;
   gap: 5px;
   backdrop-filter: blur(8px);
@@ -4447,6 +4447,7 @@ body.mode-live #btn-open-extremes,
 body.mode-live #btn-rescan,
 body.mode-live #btn-view-sysmap,
 body.mode-live #btn-view-orrery,
+body.mode-live #btn-view-biolog,
 body.mode-live #btn-view-physics,
 body.mode-live #current-system-physics-badge,
 body.mode-live #left-controls-col .collapsible-group:not(#group-search-controls),
