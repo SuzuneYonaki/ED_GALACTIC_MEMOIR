@@ -4448,6 +4448,7 @@ body.mode-live #btn-rescan,
 body.mode-live #btn-view-sysmap,
 body.mode-live #btn-view-orrery,
 body.mode-live #btn-view-physics,
+body.mode-live #current-system-physics-badge,
 body.mode-live #left-controls-col .collapsible-group,
 body.mode-live #btn-clear-all-filters,
 body.mode-live #btn-pane-tab-explorer,
@@ -4469,6 +4470,50 @@ body.mode-live .main-container.layout-2col-left .left-controls-col {
   border-right: none !important;
   border-bottom: 1px solid var(--border-color);
   overflow-y: visible !important;
+}
+
+.system-header-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+}
+
+.system-header-meta-row .tag-badge,
+.system-header-meta-row .system-traffic-badge {
+  font-size: 0.68rem !important;
+  padding: 1px 6px !important;
+  line-height: 1.35;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.header-dist-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.header-dist-pill .tag-badge {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 0.68rem !important;
+  font-weight: normal;
+  box-shadow: none !important;
+}
+
+.header-dist-sep {
+  opacity: 0.45;
+  user-select: none;
 }
 
 .map-content-area.is-view-closed {

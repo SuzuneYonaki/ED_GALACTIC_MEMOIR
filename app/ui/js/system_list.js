@@ -104,11 +104,16 @@ function generateLandmarkDistanceBadges(sys) {
   return badges;
 }
 
+function generateHeaderDistanceSummary(sys) {
+  const badges = generateLandmarkDistanceBadges(sys);
+  if (!badges || badges.length === 0) return '';
+  return `<span class="header-dist-pill">📍 ${badges.join('<span class="header-dist-sep">·</span>')}</span>`;
+}
+
 function updateCurrentSystemDistances(sys) {
   const distEl = document.getElementById('current-system-distances');
   if (distEl && sys) {
-    const badges = generateLandmarkDistanceBadges(sys);
-    distEl.innerHTML = badges.join('');
+    distEl.innerHTML = generateHeaderDistanceSummary(sys);
   }
 }
 
