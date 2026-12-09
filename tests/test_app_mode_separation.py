@@ -91,3 +91,21 @@ def test_switch_mode_ui_and_i18n_wiring():
         "switch_mode_failed",
     ):
         assert i18n_js.count(f"{key}:") == 2
+
+
+def test_live_mode_slim_ui_css_and_recent_10_limit():
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.mode-live #btn-open-region-map" in css
+    assert "body.mode-live #btn-open-extremes" in css
+    assert "body.mode-live #btn-rescan" in css
+    assert "body.mode-live #left-controls-col .collapsible-group" in css
+    assert "body.mode-live .pagination-bar" in css
+    # Kept views must NOT be hidden in mode-live
+    assert "body.mode-live #btn-view-bio" not in css
+    assert "body.mode-live #btn-view-biolog" not in css
+    assert "body.mode-live #btn-view-flat" not in css
+    assert "body.mode-live #btn-view-visits" not in css
+
+    app_js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "limit: '10'" in app_js
+    assert "state.appMode === 'live'" in app_js

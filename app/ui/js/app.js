@@ -504,8 +504,18 @@ async function fetchSystems(options = {}) {
     }
   }
 
+  const fetchParams = (state.appMode === 'live')
+    ? new URLSearchParams({
+        sort_by: 'last_visited',
+        sort_order: 'desc',
+        sort_mode: 'strict',
+        page: '1',
+        limit: '10',
+      })
+    : params;
+
   try {
-    const res = await fetch(`/api/systems?${params.toString()}`);
+    const res = await fetch(`/api/systems?${fetchParams.toString()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     state.systems = data.systems;
@@ -4551,6 +4561,12 @@ async function initAppMode() {
     state.appMode = 'explorer';
   }
   updateSwitchButtonUI(state.appMode);
+  if (state.appMode === 'live' && !state.liveSyncEnabled) {
+    state.liveSyncEnabled = true;
+    if (typeof updateLiveSyncButtonUI === 'function') updateLiveSyncButtonUI();
+    if (typeof updateSortControlsUI === 'function') updateSortControlsUI();
+    if (typeof connectLiveWebSocket === 'function') connectLiveWebSocket();
+  }
 
   if (btn && !btn.dataset.bound) {
     btn.dataset.bound = '1';

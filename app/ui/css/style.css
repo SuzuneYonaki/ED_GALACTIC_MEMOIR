@@ -4413,3 +4413,42 @@ body.live-compact-active .system-landable-bar {
   align-items: center;
   gap: 4px;
 }
+
+
+/* =========================================================================
+   Live Companion Mode (body.mode-live) - Slim UI for real-time play
+   Keeps System Map, Celestial, Exobiology, Visits, Bio Log, Inspector/Notes,
+   and recent 10 system cards; hides heavy filters, pagination, and full scans.
+   ========================================================================= */
+body.mode-live #btn-open-region-map,
+body.mode-live #btn-open-extremes,
+body.mode-live #btn-rescan,
+body.mode-live #btn-view-orrery,
+body.mode-live #btn-view-physics,
+body.mode-live #left-controls-col .collapsible-group,
+body.mode-live #btn-clear-all-filters,
+body.mode-live #btn-pane-tab-explorer,
+body.mode-live #btn-pane-tab-physics,
+body.mode-live #btn-pane-extremes,
+body.mode-live .pagination-bar,
+body.mode-live #btn-expand-left-controls {
+  display: none !important;
+}
+
+body.mode-live .main-container.layout-2col-left .left-pane {
+  width: 380px !important;
+  flex-direction: column !important;
+}
+
+body.mode-live .main-container.layout-2col-left .left-controls-col {
+  width: 100% !important;
+  height: auto !important;
+  border-right: none !important;
+  border-bottom: 1px solid var(--border-color);
+  overflow-y: visible !important;
+}
+
+body.mode-live .main-container.layout-2col-left .left-cards-col {
+  width: 100% !important;
+  flex: 1 1 0% !important;
+}
