@@ -15,7 +15,7 @@ class TestUIStep2LiveSortReset(unittest.TestCase):
         self.assertIn("function updateSortControlsUI()", content)
         self.assertIn("updateCollapsibleBadges()", content)
         self.assertIn("effectiveSortBy", content)
-        self.assertIn("rarity_score", content)
+        self.assertIn("last_visited", content)
 
     def test_live_sort_reset_logic_node(self):
         js_code = """
@@ -24,7 +24,7 @@ class TestUIStep2LiveSortReset(unittest.TestCase):
           datePreset: 'all',
           dateFrom: '',
           dateTo: '',
-          sortBy: 'rarity_score',
+          sortBy: 'last_visited',
           sortOrder: 'desc',
           savedSortBy: null,
           savedSortOrder: null,
@@ -55,7 +55,7 @@ class TestUIStep2LiveSortReset(unittest.TestCase):
           let sortCount = 0;
           if (state.datePreset && state.datePreset !== 'all') sortCount++;
           if (state.dateFrom || state.dateTo) sortCount++;
-          if (state.sortBy && (state.sortBy !== 'rarity_score' || state.sortOrder !== 'desc')) sortCount++;
+          if (state.sortBy && (state.sortBy !== 'last_visited' || state.sortOrder !== 'desc')) sortCount++;
           if (state.sortBy2) sortCount++;
           if (state.sortBy3) sortCount++;
           if (state.liveSyncEnabled) sortCount++;
@@ -67,7 +67,7 @@ class TestUIStep2LiveSortReset(unittest.TestCase):
           if (state.liveSyncEnabled) {
             // Live locked
           } else {
-            const effectiveSortBy = state.savedSortBy || (state.sortBy && state.sortBy !== 'live-locked' ? state.sortBy : 'rarity_score');
+            const effectiveSortBy = state.savedSortBy || (state.sortBy && state.sortBy !== 'live-locked' ? state.sortBy : 'last_visited');
             const effectiveSortOrder = state.savedSortOrder || state.sortOrder || 'desc';
             state.sortBy = effectiveSortBy;
             state.sortOrder = effectiveSortOrder;
@@ -111,8 +111,8 @@ if __name__ == "__main__":
         sys_js = (self.root / "app" / "ui" / "js" / "system_list.js").read_text(encoding="utf-8")
 
         # 1. Ensure initial state in app.js defaults to rarity_score
-        self.assertIn("sortBy: 'rarity_score',", app_js)
-        self.assertIn("savedSortBy: 'rarity_score',", app_js)
+        self.assertIn("sortBy: 'last_visited',", app_js)
+        self.assertIn("savedSortBy: 'last_visited',", app_js)
 
         # 2. Ensure badge count logic differentiates LIVE mode from custom sort
         self.assertIn("// In LIVE mode, sorting is auto-locked to latest visited; count only the LIVE status itself", sys_js)

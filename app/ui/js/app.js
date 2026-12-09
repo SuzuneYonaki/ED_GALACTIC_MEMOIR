@@ -50,13 +50,13 @@ let state = {
   hasLargePad: false,
   maxArrivalDistLs: null,
   regionFilter: null,
-  sortBy: 'rarity_score',
+  sortBy: 'last_visited',
   sortOrder: 'desc',
   sortBy2: null,
   sortOrder2: 'desc',
   sortBy3: null,
   sortOrder3: 'desc',
-  savedSortBy: 'rarity_score',
+  savedSortBy: 'last_visited',
   savedSortOrder: 'desc',
   savedSortBy2: null,
   savedSortOrder2: 'desc',
@@ -413,7 +413,7 @@ async function fetchSystems(options = {}) {
   const autoSelectTop = (options && options.autoSelectTop) || state.autoSelectTopNext || false;
   state.autoSelectTopNext = false;
 
-  const activeSortBy = state.liveSyncEnabled ? 'last_visited' : (state.savedSortBy || state.sortBy || 'rarity_score');
+  const activeSortBy = state.liveSyncEnabled ? 'last_visited' : (state.savedSortBy || state.sortBy || 'last_visited');
   const activeSortOrder = state.liveSyncEnabled ? 'desc' : (state.savedSortOrder || 'desc');
   const activeSortBy2 = state.liveSyncEnabled ? null : state.savedSortBy2;
   const activeSortOrder2 = state.liveSyncEnabled ? 'desc' : state.savedSortOrder2;
@@ -3812,7 +3812,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     state.sortBy = 'rarity_score';
     state.sortOrder = 'desc';
-    state.savedSortBy = 'rarity_score';
+    state.savedSortBy = 'last_visited';
     state.savedSortOrder = 'desc';
     if (sortSelect1) sortSelect1.value = 'rarity_score-desc';
 
@@ -4301,7 +4301,7 @@ function updateSortControlsUI() {
     }
 
     // Restore saved user sort selections cleanly
-    const effectiveSortBy = state.savedSortBy || (state.sortBy && state.sortBy !== 'live-locked' ? state.sortBy : 'rarity_score');
+    const effectiveSortBy = state.savedSortBy || (state.sortBy && state.sortBy !== 'live-locked' ? state.sortBy : 'last_visited');
     const effectiveSortOrder = state.savedSortOrder || state.sortOrder || 'desc';
     state.sortBy = effectiveSortBy;
     state.sortOrder = effectiveSortOrder;

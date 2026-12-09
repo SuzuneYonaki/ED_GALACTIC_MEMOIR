@@ -970,7 +970,7 @@ function updateCollapsibleBadges() {
     // In manual mode, count non-default user sort criteria
     const effSort = state.savedSortBy || state.sortBy;
     const effOrder = state.savedSortOrder || state.sortOrder || 'desc';
-    if (effSort && (effSort !== 'rarity_score' || effOrder !== 'desc')) sortCount++;
+    if (effSort && (effSort !== 'last_visited' || effOrder !== 'desc')) sortCount++;
     if (state.sortBy2 && state.sortBy2 !== 'none') sortCount++;
     if (state.sortBy3 && state.sortBy3 !== 'none') sortCount++;
   }
