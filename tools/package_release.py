@@ -34,6 +34,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO / "dist"
 EXE_NAME = "ED_GALACTIC_MEMOIR.exe" if (DIST_DIR / "ED_GALACTIC_MEMOIR.exe").exists() else "ED_Journal_Analyzer.exe"
+LIVE_EXE_NAME = "ED_GALACTIC_MEMOIR_LIVE.exe"
 ADDONS_SRC = REPO / "addons"
 
 # Dev-only addons that exist purely to exercise the addon mechanism during
@@ -82,25 +83,31 @@ def main():
             f"  pyinstaller ED_Journal_Analyzer.spec"
         )
 
+    live_exe_path = DIST_DIR / LIVE_EXE_NAME
+    include_live = live_exe_path.is_file()
+
     addon_files = list(iter_addon_files())
     if not addon_files:
         print(f"[package_release] WARNING: no files found under {ADDONS_SRC} -- zip will ship without addons/")
 
+    def _write_archive(archive_path: Path):
+        with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.write(exe_path, EXE_NAME)
+            if include_live:
+                zf.write(live_exe_path, LIVE_EXE_NAME)
+            for src, arcname in addon_files:
+                zf.write(src, arcname)
+
     out_path = DIST_DIR / f"ED_Journal_Analyzer_v{version}.zip"
-    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(exe_path, EXE_NAME)
-        for src, arcname in addon_files:
-            zf.write(src, arcname)
+    _write_archive(out_path)
     print(f"[package_release] Wrote {out_path}")
 
     # Standard distribution zip
     dist_zip = DIST_DIR / "ED_GALACTIC_MEMOIR.zip"
-    with zipfile.ZipFile(dist_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(exe_path, EXE_NAME)
-        for src, arcname in addon_files:
-            zf.write(src, arcname)
+    _write_archive(dist_zip)
     print(f"[package_release] Wrote {dist_zip}")
-    print(f"[package_release]   1 exe + {len(addon_files)} addon file(s)")
+    exe_count = 2 if include_live else 1
+    print(f"[package_release]   {exe_count} exe(s) + {len(addon_files)} addon file(s)")
 
 
 if __name__ == "__main__":
