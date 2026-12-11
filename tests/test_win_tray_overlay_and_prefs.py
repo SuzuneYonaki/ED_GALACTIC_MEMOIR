@@ -1,0 +1,39 @@
+"""
+test_win_tray_overlay_and_prefs.py - Verification for Step 3 & Step 4:
+1. win_tray_overlay module imports cleanly and exposes WindowStyleController & WinTrayIcon.
+2. run.py exposes set_always_on_top, set_overlay_mode, set_close_behavior, get_window_prefs without window attribute on _WindowApi.
+3. header.html has #btn-pin-top and #btn-live-overlay; modals.html has #setting-live-close-behavior.
+"""
+from pathlib import Path
+from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon
+
+
+def test_win_tray_overlay_controller_defaults():
+    ctrl = WindowStyleController()
+    assert ctrl.is_pinned is False
+    assert ctrl.is_overlay is False
+    assert callable(getattr(WinTrayIcon, "ensure_started", None))
+    assert callable(getattr(WinTrayIcon, "stop", None))
+
+
+def test_run_py_has_tray_overlay_and_close_behavior_api():
+    run_py = Path("run.py").read_text(encoding="utf-8")
+    assert "def set_always_on_top(self, enabled: bool):" in run_py
+    assert "def set_overlay_mode(self, enabled: bool, alpha: int = 212):" in run_py
+    assert "def set_close_behavior(self, behavior: str):" in run_py
+    assert "def get_window_prefs(self):" in run_py
+    assert "window.events.closing += on_window_closing" in run_py
+    assert 'APP_MODE == "live"' in run_py
+
+
+def test_ui_has_pin_overlay_and_close_behavior_controls():
+    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
+    assert 'id="btn-pin-top"' in header
+    assert 'id="btn-live-overlay"' in header
+
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="setting-live-close-behavior"' in modals
+
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.live-overlay-active" in css
+    assert "body.mode-live .btn-live-overlay-only" in css

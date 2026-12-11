@@ -4590,6 +4590,28 @@ body.hide-hdr-scan-payout.hide-hdr-bio-payout .system-total-payout {
   }
 }
 
+.btn-live-overlay-only {
+  display: none !important;
+}
+
+body.mode-live .btn-live-overlay-only {
+  display: inline-flex !important;
+}
+
+#btn-pin-top.active {
+  background: rgba(255, 113, 0, 0.25);
+  color: #fed7aa;
+  border-color: var(--ed-orange);
+}
+
+body.live-overlay-active {
+  background: rgba(10, 12, 16, 0.72) !important;
+}
+
+body.live-overlay-active header {
+  display: none !important;
+}
+
 @media (max-width: 780px) {
   .center-pane,
   .system-header-bar,

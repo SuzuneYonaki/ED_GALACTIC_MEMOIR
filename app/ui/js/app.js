@@ -2763,6 +2763,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof initHeaderDisplaySettingsUI === 'function') {
     initHeaderDisplaySettingsUI();
   }
+  if (typeof initWindowControlsUI === 'function') {
+    initWindowControlsUI();
+  }
 
   // Header jump distance click: cycle unit mode (ly -> kly -> Mly -> Gly)
   const jumpDistContainer = document.getElementById('stat-jump-dist-container');
@@ -7382,6 +7385,7 @@ function scheduleLiveWindowFit(delayMs = 80) {
 if (typeof window !== 'undefined') {
   window.addEventListener('pywebviewready', () => {
     scheduleLiveWindowFit(120);
+    if (typeof syncWindowPrefsFromBackend === 'function') syncWindowPrefsFromBackend();
   });
 }
 
@@ -7434,6 +7438,84 @@ function initHeaderDisplaySettingsUI() {
       applyHeaderDisplayPrefs(current);
     });
   });
+}
+
+function setLiveOverlayUI(enabled) {
+  const flag = Boolean(enabled);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('live-overlay-active', flag);
+  }
+  const btnOverlay = document.getElementById('btn-live-overlay');
+  if (btnOverlay) btnOverlay.classList.toggle('active', flag);
+  if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit(80);
+}
+if (typeof window !== 'undefined') window.setLiveOverlayUI = setLiveOverlayUI;
+
+async function syncWindowPrefsFromBackend() {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || typeof api.get_window_prefs !== 'function') return;
+  try {
+    const prefs = await api.get_window_prefs();
+    if (prefs) {
+      const selClose = document.getElementById('setting-live-close-behavior');
+      if (selClose && prefs.close_behavior) {
+        selClose.value = prefs.close_behavior;
+      }
+      const btnPin = document.getElementById('btn-pin-top');
+      if (btnPin && typeof prefs.pinned === 'boolean') {
+        btnPin.classList.toggle('active', prefs.pinned);
+      }
+      if (typeof prefs.overlay === 'boolean') {
+        setLiveOverlayUI(prefs.overlay);
+      }
+    }
+  } catch (e) {}
+}
+
+function initWindowControlsUI() {
+  const btnPin = document.getElementById('btn-pin-top');
+  if (btnPin && !btnPin.dataset.bound) {
+    btnPin.dataset.bound = '1';
+    btnPin.addEventListener('click', () => {
+      const next = !btnPin.classList.contains('active');
+      btnPin.classList.toggle('active', next);
+      const api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.set_always_on_top === 'function') {
+        api.set_always_on_top(next);
+      }
+    });
+  }
+
+  const btnOverlay = document.getElementById('btn-live-overlay');
+  if (btnOverlay && !btnOverlay.dataset.bound) {
+    btnOverlay.dataset.bound = '1';
+    btnOverlay.addEventListener('click', () => {
+      if (state.appMode !== 'live') return;
+      const next = !document.body.classList.contains('live-overlay-active');
+      setLiveOverlayUI(next);
+      const api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.set_overlay_mode === 'function') {
+        api.set_overlay_mode(next, 212);
+      }
+    });
+  }
+
+  const selClose = document.getElementById('setting-live-close-behavior');
+  if (selClose && !selClose.dataset.bound) {
+    selClose.dataset.bound = '1';
+    try {
+      const saved = localStorage.getItem('ed_live_close_behavior');
+      if (saved === 'tray' || saved === 'exit') selClose.value = saved;
+    } catch (e) {}
+    selClose.addEventListener('change', () => {
+      const val = selClose.value === 'tray' ? 'tray' : 'exit';
+      try { localStorage.setItem('ed_live_close_behavior', val); } catch (e) {}
+      const api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.set_close_behavior === 'function') {
+        api.set_close_behavior(val);
+      }
+    });
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

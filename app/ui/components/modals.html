@@ -144,6 +144,18 @@
                 <span>🌱 Exobiology 見込・確定・高額BIO一覧</span>
               </label>
             </div>
+
+            <!-- Close Button Behavior (LIVE Mode) -->
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: bold; color: var(--ed-orange);">❌ 「×」ボタン押下時の挙動 (LIVE)</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);">LIVEウィンドウの「×」ボタンを押したときに終了するか、タスクトレイへ格納するかを選べます。</div>
+              </div>
+              <select id="setting-live-close-behavior" class="sort-select" style="font-size: 0.78rem; padding: 4px 8px;">
+                <option value="exit">そのまま終了する</option>
+                <option value="tray">最小化兼タスクトレイに格納</option>
+              </select>
+            </div>
           </div>
 
           <!-- Language Selector -->
