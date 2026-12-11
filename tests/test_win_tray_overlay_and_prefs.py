@@ -37,3 +37,9 @@ def test_ui_has_pin_overlay_and_close_behavior_controls():
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "body.live-overlay-active" in css
     assert "body.mode-live .btn-live-overlay-only" in css
+
+    api_py = Path("app/server/api.py").read_text(encoding="utf-8")
+    assert "/api/window/overlay" in api_py
+    assert "/api/window/pin" in api_py
+    assert "/api/window/close_behavior" in api_py
+    assert "WINDOW_CONTROL_HOOKS" in api_py

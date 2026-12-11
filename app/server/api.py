@@ -2669,6 +2669,54 @@ def get_app_mode_endpoint():
         "version": APP_VERSION,
     }
 
+
+WINDOW_CONTROL_HOOKS: Dict[str, Any] = {}
+
+
+class WindowPinRequest(BaseModel):
+    enabled: bool = False
+
+
+class WindowOverlayRequest(BaseModel):
+    enabled: bool = False
+    alpha: int = 205
+
+
+class WindowCloseBehaviorRequest(BaseModel):
+    behavior: str = "exit"
+
+
+@app.post("/api/window/pin")
+def window_pin_endpoint(req: WindowPinRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_pin")
+    if callable(fn):
+        return fn(bool(req.enabled))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/overlay")
+def window_overlay_endpoint(req: WindowOverlayRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_overlay")
+    if callable(fn):
+        return fn(bool(req.enabled), int(req.alpha))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/close_behavior")
+def window_close_behavior_endpoint(req: WindowCloseBehaviorRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_close_behavior")
+    if callable(fn):
+        return fn(str(req.behavior))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.get("/api/window/prefs")
+def window_prefs_endpoint():
+    fn = WINDOW_CONTROL_HOOKS.get("get_prefs")
+    if callable(fn):
+        return fn()
+    return {"close_behavior": "exit", "pinned": False, "overlay": False}
+
 @app.post("/api/scan_codex_history")
 def scan_codex_history_endpoint():
     target_dir = get_saved_journal_dir()

@@ -6206,9 +6206,8 @@ async function initSettingsModal() {
       if (selCloseApply) {
         const closeVal = selCloseApply.value === 'tray' ? 'tray' : 'exit';
         try { localStorage.setItem('ed_live_close_behavior', closeVal); } catch (e) {}
-        const pyApi = window.pywebview && window.pywebview.api;
-        if (pyApi && typeof pyApi.set_close_behavior === 'function') {
-          pyApi.set_close_behavior(closeVal);
+        if (typeof sendWindowControl === 'function') {
+          sendWindowControl('/api/window/close_behavior', 'set_close_behavior', { behavior: closeVal }, [closeVal]);
         }
       }
       if (state.selectedSystem && typeof renderSystemHeader === 'function') {
@@ -7462,10 +7461,15 @@ function setLiveOverlayUI(enabled) {
 if (typeof window !== 'undefined') window.setLiveOverlayUI = setLiveOverlayUI;
 
 async function syncWindowPrefsFromBackend() {
-  const api = window.pywebview && window.pywebview.api;
-  if (!api || typeof api.get_window_prefs !== 'function') return;
   try {
-    const prefs = await api.get_window_prefs();
+    let prefs = null;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.get_window_prefs === 'function') {
+      prefs = await api.get_window_prefs();
+    } else {
+      const res = await fetch('/api/window/prefs');
+      if (res.ok) prefs = await res.json();
+    }
     if (prefs) {
       const selClose = document.getElementById('setting-live-close-behavior');
       if (selClose && prefs.close_behavior) {
@@ -7482,6 +7486,19 @@ async function syncWindowPrefsFromBackend() {
   } catch (e) {}
 }
 
+function sendWindowControl(endpoint, pyMethodName, payload, pyArgs) {
+  fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api[pyMethodName] === 'function') {
+      try { api[pyMethodName](...pyArgs); } catch (e) {}
+    }
+  });
+}
+
 function initWindowControlsUI() {
   const btnPin = document.getElementById('btn-pin-top');
   if (btnPin && !btnPin.dataset.bound) {
@@ -7489,10 +7506,7 @@ function initWindowControlsUI() {
     btnPin.addEventListener('click', () => {
       const next = !btnPin.classList.contains('active');
       btnPin.classList.toggle('active', next);
-      const api = window.pywebview && window.pywebview.api;
-      if (api && typeof api.set_always_on_top === 'function') {
-        api.set_always_on_top(next);
-      }
+      sendWindowControl('/api/window/pin', 'set_always_on_top', { enabled: next }, [next]);
     });
   }
 
@@ -7503,10 +7517,7 @@ function initWindowControlsUI() {
       if (state.appMode !== 'live') return;
       const next = !document.body.classList.contains('live-overlay-active');
       setLiveOverlayUI(next);
-      const api = window.pywebview && window.pywebview.api;
-      if (api && typeof api.set_overlay_mode === 'function') {
-        api.set_overlay_mode(next, 212);
-      }
+      sendWindowControl('/api/window/overlay', 'set_overlay_mode', { enabled: next, alpha: 205 }, [next, 205]);
     });
   }
 
@@ -7520,10 +7531,7 @@ function initWindowControlsUI() {
     selClose.addEventListener('change', () => {
       const val = selClose.value === 'tray' ? 'tray' : 'exit';
       try { localStorage.setItem('ed_live_close_behavior', val); } catch (e) {}
-      const api = window.pywebview && window.pywebview.api;
-      if (api && typeof api.set_close_behavior === 'function') {
-        api.set_close_behavior(val);
-      }
+      sendWindowControl('/api/window/close_behavior', 'set_close_behavior', { behavior: val }, [val]);
     });
   }
 

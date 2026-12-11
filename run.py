@@ -275,9 +275,10 @@ def main():
         # Keep window reference outside _WindowApi so pywebview never reflects
         # window.native (WinForms/WebView2 COM) into JS.
         from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon
+        from app.server.api import WINDOW_CONTROL_HOOKS
 
         _window_holder = {"window": None}
-        _style_ctrl = WindowStyleController()
+        _style_ctrl = WindowStyleController(log_fn=log_msg)
         _win_prefs_file = DATA_DIR / "window_prefs.json"
         _win_state = {"close_behavior": "exit", "force_quit": False}
 
@@ -367,6 +368,7 @@ def main():
                     on_restore=_restore_from_tray,
                     on_exit_overlay=_exit_overlay_only,
                     on_quit=_quit_from_tray,
+                    log_fn=log_msg,
                 )
                 _tray_holder["tray"] = tray
             tray.attach_window(_window_holder.get("window"))
@@ -428,6 +430,10 @@ def main():
                 }
 
         window_api = _WindowApi()
+        WINDOW_CONTROL_HOOKS["set_pin"] = window_api.set_always_on_top
+        WINDOW_CONTROL_HOOKS["set_overlay"] = window_api.set_overlay_mode
+        WINDOW_CONTROL_HOOKS["set_close_behavior"] = window_api.set_close_behavior
+        WINDOW_CONTROL_HOOKS["get_prefs"] = window_api.get_window_prefs
         if is_ready:
             is_live_mode = (APP_MODE == "live")
             win_title = (
