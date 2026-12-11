@@ -6202,6 +6202,15 @@ async function initSettingsModal() {
 
       await saveTTSSettings();
       updateTTSHeaderIcon();
+      const selCloseApply = document.getElementById('setting-live-close-behavior');
+      if (selCloseApply) {
+        const closeVal = selCloseApply.value === 'tray' ? 'tray' : 'exit';
+        try { localStorage.setItem('ed_live_close_behavior', closeVal); } catch (e) {}
+        const pyApi = window.pywebview && window.pywebview.api;
+        if (pyApi && typeof pyApi.set_close_behavior === 'function') {
+          pyApi.set_close_behavior(closeVal);
+        }
+      }
       if (state.selectedSystem && typeof renderSystemHeader === 'function') {
         renderSystemHeader();
         if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();

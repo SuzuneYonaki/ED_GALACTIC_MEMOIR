@@ -317,6 +317,21 @@ def main():
             if win is not None:
                 try:
                     win.show()
+                    from app.services.win_tray_overlay import _run_on_ui_thread
+                    def _activate():
+                        form = getattr(win, "native", None)
+                        if form is not None:
+                            try:
+                                import clr
+                                clr.AddReference("System.Windows.Forms")
+                                import System.Windows.Forms as WinForms
+                                if form.WindowState == WinForms.FormWindowState.Minimized:
+                                    form.WindowState = WinForms.FormWindowState.Normal
+                                form.Show()
+                                form.Activate()
+                            except Exception:
+                                pass
+                    _run_on_ui_thread(win, _activate)
                 except Exception:
                     pass
 
@@ -354,6 +369,7 @@ def main():
                     on_quit=_quit_from_tray,
                 )
                 _tray_holder["tray"] = tray
+            tray.attach_window(_window_holder.get("window"))
             tray.ensure_started()
             return tray
 
@@ -430,6 +446,7 @@ def main():
                 background_color="#0a0c10"
             )
             _window_holder["window"] = window
+            _style_ctrl.attach_window(window)
         else:
             # Fallback error screen if server failed to start
             error_html = """
@@ -464,8 +481,8 @@ def main():
                     window.hide()
                 except Exception:
                     pass
-                return False
-            return True
+                return True  # True cancels closing in pywebview WinForms BrowserForm
+            return False
 
         def on_window_closed():
             tray = _tray_holder.get("tray")
