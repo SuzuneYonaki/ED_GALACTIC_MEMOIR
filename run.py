@@ -15,7 +15,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = io.StringIO()
 
-from app.config import HOST, PORT, APP_MODE, BASE_DIR, DATA_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
+from app.config import HOST, PORT, APP_MODE, BASE_DIR, DATA_DIR, RESOURCE_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
 from app.db.database import checkpoint_wal, init_db
 from app.server.api import app
 
@@ -410,9 +410,12 @@ def main():
                 flag = bool(enabled)
                 def _do():
                     time.sleep(0.03)
-                    if flag:
-                        _ensure_live_tray()
-                    _style_ctrl.set_overlay_mode(flag, alpha=alpha)
+                    try:
+                        if flag:
+                            _ensure_live_tray()
+                        _style_ctrl.set_overlay_mode(flag, alpha=alpha)
+                    except Exception as exc:
+                        log_msg(f"[OverlayThread Error] {exc!r}")
                 threading.Thread(target=_do, daemon=True).start()
                 return {"ok": True, "overlay": flag}
 
