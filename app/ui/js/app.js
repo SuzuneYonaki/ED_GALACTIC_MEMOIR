@@ -4571,18 +4571,18 @@ async function initAppMode() {
       if (iconEl) iconEl.textContent = '🔭';
       if (textEl) {
         textEl.setAttribute('data-i18n', 'btn_switch_to_explorer');
-        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_explorer') : null) || '探索モードへ切替';
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_explorer') : null) || '旅のしおりへ切替';
       }
       btn.setAttribute('data-i18n-title', 'tip_switch_to_explorer');
-      btn.title = (typeof t === 'function' ? t('tip_switch_to_explorer') : null) || '探索・分析フル機能アプリへ切り替えます';
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_explorer') : null) || '通常版「旅のしおり」（全機能・分析用）へ切り替えます';
     } else {
       if (iconEl) iconEl.textContent = '📡';
       if (textEl) {
         textEl.setAttribute('data-i18n', 'btn_switch_to_live');
-        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_live') : null) || 'Live伴走へ切替';
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_live') : null) || 'LIVEへ切替';
       }
       btn.setAttribute('data-i18n-title', 'tip_switch_to_live');
-      btn.title = (typeof t === 'function' ? t('tip_switch_to_live') : null) || 'Live伴走専用アプリへ切り替えます';
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_live') : null) || 'LIVE専用アプリへ切り替えます';
     }
   }
 
@@ -7209,7 +7209,10 @@ function initGalacticExtremes() {
           const tipSysAttr = escapeHtml((typeof t === 'function' && t('tip_show_extreme_system', { sys: rawSysName })) || (rawSysName + ' を表示'));
           const distSol = Number(item.distance_sol).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
           const dateStr = item.last_visited ? item.last_visited.replace('T', ' ').substring(0, 16) : '--';
-          const visitText = `${item.visit_count || 1}回`;
+          const vCnt = item.visit_count || 1;
+          const visitText = (typeof t === 'function' ? t('extreme_visits_fmt', { count: vCnt }) : null) || `${vCnt}回`;
+          const solDistLabel = (typeof t === 'function' ? t('extreme_sol_dist') : null) || 'Sol 距離:';
+          const lastVisitedLabel = (typeof t === 'function' ? t('extreme_last_visited') : null) || '最終訪問:';
           html += `
             <div class="extreme-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid ${d.border}; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: all 0.2s ease; position: relative;" data-sys-addr="${item.system_address}" title="${tipSysAttr}">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
@@ -7227,11 +7230,11 @@ function initGalacticExtremes() {
                   <span style="font-family: monospace;">${item.x} / ${item.y} / ${item.z}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #94a3b8;">Sol 距離:</span>
+                  <span style="color: #94a3b8;">${solDistLabel}</span>
                   <span style="color: var(--ed-cyan); font-weight: bold;">${distSol} ly</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #94a3b8;">最終訪問:</span>
+                  <span style="color: #94a3b8;">${lastVisitedLabel}</span>
                   <span>${dateStr} (${visitText})</span>
                 </div>
               </div>

@@ -297,9 +297,9 @@ def main():
         if is_ready:
             is_live_mode = (APP_MODE == "live")
             win_title = (
-                f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION}) - Companion"
+                f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION})"
                 if is_live_mode
-                else f"ED GALACTIC MEMOIR (v{APP_VERSION}) - Your Flight Log, Your Legacy."
+                else f"ED GALACTIC MEMOIR 旅のしおり (v{APP_VERSION}) - Your Flight Log, Your Legacy."
             )
             window = webview.create_window(
                 title=win_title,
