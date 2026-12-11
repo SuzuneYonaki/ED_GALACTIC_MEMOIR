@@ -91,12 +91,19 @@
                 </div>
               </div>
               <div>
-                <div class="payout-label" style="color: var(--ed-green); font-weight: bold;" data-i18n="system_bio_total_label">🌱 Exobiology 総見込</div>
+                <div class="payout-label" style="color: var(--ed-green); font-weight: bold; display: flex; align-items: center; gap: 6px;">
+                  <span data-i18n="system_bio_total_label">🌱 Exobiology 総見込</span>
+                  <span id="current-system-bio-total-count" style="color: #a7f3d0; font-family: var(--font-mono); font-size: 0.72rem;"></span>
+                </div>
                 <div style="display: flex; gap: 6px; align-items: baseline;">
                   <span id="current-system-bio-base" class="payout-amount" style="color: #a7f3d0; font-size: 0.85rem;" data-i18n-title="tip_bio_total_base" title="総見込 (通常)">-- Cr</span>
                   <span style="font-size: 0.68rem; color: var(--text-secondary);">/ 1st:</span>
                   <span id="current-system-bio-first" class="payout-amount" style="color: var(--ed-green); font-size: 1.0rem;" data-i18n-title="tip_bio_total_first" title="総見込 (1st 5倍)">-- Cr</span>
                 </div>
+              </div>
+              <div id="system-bio-high-value-col" style="display: none; border-left: 1px solid rgba(0, 255, 136, 0.25); padding-left: 12px;">
+                <div class="payout-label" style="color: #fde047; font-weight: bold;" id="system-bio-high-value-label">★ 高額BIO天体</div>
+                <div id="current-system-bio-high-value-list" style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 2px;"></div>
               </div>
             </div>
           </div>

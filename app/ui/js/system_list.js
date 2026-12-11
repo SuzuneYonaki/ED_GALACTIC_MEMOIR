@@ -857,6 +857,10 @@ function renderSystemHeader() {
   const bioScannedFirstEl = document.getElementById('current-system-bio-scanned-first');
   const bioBaseEl = document.getElementById('current-system-bio-base');
   const bioFirstEl = document.getElementById('current-system-bio-first');
+  const bioTotalCountEl = document.getElementById('current-system-bio-total-count');
+  const bioHighCol = document.getElementById('system-bio-high-value-col');
+  const bioHighLabel = document.getElementById('system-bio-high-value-label');
+  const bioHighList = document.getElementById('current-system-bio-high-value-list');
 
   if (modSettings.exobiology !== false && (sys.bio_total_base_value > 0 || sys.bio_signals_count > 0 || (state.currentSystemData && state.currentSystemData.system_bio_summary && (state.currentSystemData.system_bio_summary.total_base_value > 0 || state.currentSystemData.system_bio_summary.scanned_base_value > 0)))) {
     const summary = (state.currentSystemData && state.currentSystemData.system_bio_summary) || {};
@@ -872,9 +876,54 @@ function renderSystemHeader() {
     if (bioScannedFirstEl) bioScannedFirstEl.innerText = formatCredits(scannedFirstVal);
     if (bioBaseEl) bioBaseEl.innerText = formatCredits(baseVal);
     if (bioFirstEl) bioFirstEl.innerText = formatCredits(firstVal);
+    if (bioTotalCountEl) {
+      bioTotalCountEl.innerText = sigCount > 0 ? `🌱 ${sigCount}` : '';
+    }
     if (bioBox) bioBox.title = `Total Signals: ${sigCount}, Scanned: ${scCount}`;
+
+    if (bioHighCol && bioHighList) {
+      const bodies = (state.currentSystemData && Array.isArray(state.currentSystemData.bodies)) ? state.currentSystemData.bodies : [];
+      const threshold = (typeof ttsState !== 'undefined' && ttsState.highBioThreshold != null) ? ttsState.highBioThreshold : 40000000;
+      const isBaseMetric = (typeof ttsState !== 'undefined') && ((ttsState.highBioThresholdType === 'base') || (threshold < 20000000));
+      const highBodies = [];
+      bodies.forEach((b) => {
+        if (!b || b.star_type) return;
+        const cands = b.exobiology || b.potential_exobiology || b.predicted_bio_candidates || [];
+        const bioCnt = b.bio_signals || cands.length || 0;
+        if (!bioCnt || cands.length === 0) return;
+        let totBase = 0;
+        let totBonus = 0;
+        cands.slice(0, bioCnt).forEach((cand) => {
+          const bv = cand.base_value ?? 1000000;
+          totBase += bv;
+          totBonus += cand.first_discovery_value ?? (bv * 5);
+        });
+        const cmpVal = isBaseMetric ? totBase : totBonus;
+        if (cmpVal >= threshold) {
+          const rawName = b.body_name || b.BodyName || '';
+          const sysPrefix = (sys.star_system || '') + ' ';
+          let shortName = rawName.startsWith(sysPrefix)
+            ? rawName.slice(sysPrefix.length).trim()
+            : rawName.replace(/^.+?[A-Z]{2}-[A-Z]\s+[a-z]\d+(?:-\d+)?\s+/i, '').trim();
+          if (!shortName) shortName = rawName;
+          highBodies.push({ shortName, bioCnt });
+        }
+      });
+      if (highBodies.length > 0) {
+        bioHighCol.style.display = 'block';
+        if (bioHighLabel) bioHighLabel.innerText = `★ 高額BIO (${highBodies.length})`;
+        bioHighList.innerHTML = highBodies
+          .map((hb) => `<span class="tag-badge" style="background: rgba(250, 204, 21, 0.14); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.4); font-size: 0.68rem; padding: 1px 5px; font-family: var(--font-mono); white-space: nowrap;">${escapeHtml(hb.shortName)} · 🌱 ${hb.bioCnt}</span>`)
+          .join('');
+      } else {
+        bioHighCol.style.display = 'none';
+        bioHighList.innerHTML = '';
+      }
+    }
   } else {
     if (bioBox) bioBox.style.display = 'none';
+    if (bioTotalCountEl) bioTotalCountEl.innerText = '';
+    if (bioHighCol) bioHighCol.style.display = 'none';
   }
 
   const totalB = sys.total_bodies || sys.scanned_bodies || 0;
@@ -1371,10 +1420,16 @@ function clearSystemBioSummary() {
   const bioScannedFirstEl = document.getElementById('current-system-bio-scanned-first');
   const bioBaseEl = document.getElementById('current-system-bio-base');
   const bioFirstEl = document.getElementById('current-system-bio-first');
+  const bioTotalCountEl = document.getElementById('current-system-bio-total-count');
+  const bioHighCol = document.getElementById('system-bio-high-value-col');
+  const bioHighList = document.getElementById('current-system-bio-high-value-list');
   if (bioScannedBaseEl) bioScannedBaseEl.innerText = '0 Cr';
   if (bioScannedFirstEl) bioScannedFirstEl.innerText = '0 Cr';
   if (bioBaseEl) bioBaseEl.innerText = '-- Cr';
   if (bioFirstEl) bioFirstEl.innerText = '-- Cr';
+  if (bioTotalCountEl) bioTotalCountEl.innerText = '';
+  if (bioHighCol) bioHighCol.style.display = 'none';
+  if (bioHighList) bioHighList.innerHTML = '';
 }
 
 // Window / Global Export
