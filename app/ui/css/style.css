@@ -4590,6 +4590,28 @@ body.hide-hdr-scan-payout.hide-hdr-bio-payout .system-total-payout {
   }
 }
 
+@media (max-width: 780px) {
+  .center-pane,
+  .system-header-bar,
+  .system-title-row,
+  .system-total-payout,
+  #system-bio-payout-box {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #system-bio-payout-box > div {
+    flex-wrap: wrap;
+    gap: 8px 12px !important;
+  }
+  #system-bio-scanned-container,
+  #system-bio-high-value-col {
+    border-left: none !important;
+    border-right: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
 body.mode-live .main-container.layout-2col-left .left-cards-col {
   width: 100% !important;
   flex: 1 1 0% !important;

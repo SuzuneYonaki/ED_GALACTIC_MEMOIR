@@ -1,0 +1,50 @@
+"""
+test_live_v115_features.py - Verification for v1.1.5 features:
+1. Credits modal links to SuzuneYonaki/ED_GALACTIC_MEMOIR.
+2. Live Celestial tab shows BIO badge before GEO badge for landable non-star bodies.
+3. System Bio payout box includes total BIO count and high-value BIO planets column.
+4. Settings modal includes header display customization checkboxes and CSS hide classes.
+5. Narrow-width responsive rules support compact 500px+ Live windows.
+"""
+from pathlib import Path
+
+
+def test_credits_modal_uses_current_repo_url():
+    html = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert "https://github.com/SuzuneYonaki/ED_GALACTIC_MEMOIR" in html
+    assert "ED_Journal_Analyzer" not in html
+
+
+def test_live_celestial_bio_badge_before_geo():
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    bio_idx = js.index("state.appMode === 'live' && body.landable && !body.star_type && body.bio_signals > 0")
+    geo_idx = js.index("if (body.geo_signals > 0)")
+    assert bio_idx < geo_idx
+    assert "🌱 BIO:" in js
+
+
+def test_bio_payout_box_total_count_and_high_value_column():
+    html = Path("app/ui/components/center_pane.html").read_text(encoding="utf-8")
+    assert 'id="current-system-bio-total-count"' in html
+    assert 'id="system-bio-high-value-col"' in html
+    assert 'id="current-system-bio-high-value-list"' in html
+
+    js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "current-system-bio-total-count" in js
+    assert "system-bio-high-value-col" in js
+
+
+def test_header_display_customization_settings_and_css():
+    html = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    for pref in ("showRegion", "showDistances", "showEdsmBadge", "showCoords", "showCopyBtn", "showScanPayouts", "showBioPayouts"):
+        assert f'data-hdr-pref="{pref}"' in html
+
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.hide-hdr-region" in css
+    assert "body.hide-hdr-edsm" in css
+    assert "body.mode-live .btn-live-compact" in css
+    assert "@media (max-width: 780px)" in css
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "function initHeaderDisplaySettingsUI()" in js
+    assert "function applyHeaderDisplayPrefs(prefs)" in js
