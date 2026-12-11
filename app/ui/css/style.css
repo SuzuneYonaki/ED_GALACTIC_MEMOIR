@@ -4444,6 +4444,7 @@ body.live-compact-active .system-landable-bar {
    ========================================================================= */
 body.mode-live #header-logged-group,
 body.mode-live #btn-toggle-layout,
+body.mode-live .btn-live-compact,
 body.mode-live #share-dropdown-container,
 body.mode-live #current-system-mass-badge,
 body.mode-live #btn-sync-edsm,
@@ -4540,6 +4541,19 @@ body.mode-live #group-search-controls .collapsible-body {
 }
 
 .map-content-area.is-view-closed {
+  display: none !important;
+}
+
+/* Header Display Customization Classes */
+body.hide-hdr-coords #current-system-coords,
+body.hide-hdr-region #current-system-region-badge,
+body.hide-hdr-region #current-system-nebula-badge,
+body.hide-hdr-distances #current-system-distances,
+body.hide-hdr-edsm #current-system-edsm-badge,
+body.hide-hdr-copy #btn-copy-system,
+body.hide-hdr-scan-payout .payout-scan-col,
+body.hide-hdr-bio-payout #system-bio-payout-box,
+body.hide-hdr-scan-payout.hide-hdr-bio-payout .system-total-payout {
   display: none !important;
 }
 

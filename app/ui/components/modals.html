@@ -298,6 +298,46 @@
               </div>
             </div>
 
+            <!-- Header Display Elements Customization -->
+            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+              <label style="font-weight: bold; color: var(--ed-cyan); font-size: 0.85rem; margin-bottom: 6px; display: block;">
+                🎛️ 星系ヘッダー表示項目（情報量の取捨選択）
+              </label>
+              <div style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px;">
+                不要なバッジや項目をオフにするとスペースが自動的に詰まり、Liveウィンドウもコンパクトになります。
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-region" class="hdr-pref-cb" data-hdr-pref="showRegion" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>🧭 リージョン・ネビュラ</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-distances" class="hdr-pref-cb" data-hdr-pref="showDistances" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>📍 ランドマーク距離まとめ</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-edsm" class="hdr-pref-cb" data-hdr-pref="showEdsmBadge" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>⭐ EDSM / 1st Discover</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-coords" class="hdr-pref-cb" data-hdr-pref="showCoords" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>📐 星系座標 [X, Y, Z]</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-copy" class="hdr-pref-cb" data-hdr-pref="showCopyBtn" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>📋 コピーボタン</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" id="cb-hdr-scan-payout" class="hdr-pref-cb" data-hdr-pref="showScanPayouts" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span>💰 FSS / 探査最大見込</span>
+                </label>
+                <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer; grid-column: span 2;">
+                  <input type="checkbox" id="cb-hdr-bio-payout" class="hdr-pref-cb" data-hdr-pref="showBioPayouts" checked style="accent-color: var(--ed-green); cursor: pointer;">
+                  <span>🌱 Exobiology 見込・確定・高額BIO一覧</span>
+                </label>
+              </div>
+            </div>
+
             <!-- Streaming & OBS Window Capture Customization -->
             <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
               <label style="font-weight: bold; color: var(--ed-orange); font-size: 0.85rem; margin-bottom: 6px; display: block;" data-i18n="settings_stream_label">

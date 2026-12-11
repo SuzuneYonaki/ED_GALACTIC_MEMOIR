@@ -2760,6 +2760,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initLayoutSwitcher();
   initPaneManager(); // Initializes both collapse and drag resizers
   initHeaderStatsCollapse();
+  if (typeof initHeaderDisplaySettingsUI === 'function') {
+    initHeaderDisplaySettingsUI();
+  }
 
   // Header jump distance click: cycle unit mode (ly -> kly -> Mly -> Gly)
   const jumpDistContainer = document.getElementById('stat-jump-dist-container');
@@ -7353,6 +7356,57 @@ function scheduleLiveWindowFit(delayMs = 80) {
 if (typeof window !== 'undefined') {
   window.addEventListener('pywebviewready', () => {
     scheduleLiveWindowFit(120);
+  });
+}
+
+const DEFAULT_HEADER_DISPLAY_PREFS = {
+  showRegion: true,
+  showDistances: true,
+  showEdsmBadge: true,
+  showCoords: true,
+  showCopyBtn: true,
+  showScanPayouts: true,
+  showBioPayouts: true
+};
+
+function getHeaderDisplayPrefs() {
+  try {
+    const raw = localStorage.getItem('ed_header_display_prefs');
+    if (raw) {
+      return { ...DEFAULT_HEADER_DISPLAY_PREFS, ...JSON.parse(raw) };
+    }
+  } catch (e) {}
+  return { ...DEFAULT_HEADER_DISPLAY_PREFS };
+}
+
+function applyHeaderDisplayPrefs(prefs) {
+  if (typeof document === 'undefined' || !document.body) return;
+  const p = prefs || getHeaderDisplayPrefs();
+  document.body.classList.toggle('hide-hdr-region', p.showRegion === false);
+  document.body.classList.toggle('hide-hdr-distances', p.showDistances === false);
+  document.body.classList.toggle('hide-hdr-edsm', p.showEdsmBadge === false);
+  document.body.classList.toggle('hide-hdr-coords', p.showCoords === false);
+  document.body.classList.toggle('hide-hdr-copy', p.showCopyBtn === false);
+  document.body.classList.toggle('hide-hdr-scan-payout', p.showScanPayouts === false);
+  document.body.classList.toggle('hide-hdr-bio-payout', p.showBioPayouts === false);
+  if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit(80);
+}
+
+function initHeaderDisplaySettingsUI() {
+  const prefs = getHeaderDisplayPrefs();
+  applyHeaderDisplayPrefs(prefs);
+  document.querySelectorAll('.hdr-pref-cb').forEach((cb) => {
+    const key = cb.getAttribute('data-hdr-pref');
+    if (!key) return;
+    cb.checked = prefs[key] !== false;
+    cb.addEventListener('change', () => {
+      const current = getHeaderDisplayPrefs();
+      current[key] = Boolean(cb.checked);
+      try {
+        localStorage.setItem('ed_header_display_prefs', JSON.stringify(current));
+      } catch (e) {}
+      applyHeaderDisplayPrefs(current);
+    });
   });
 }
 
