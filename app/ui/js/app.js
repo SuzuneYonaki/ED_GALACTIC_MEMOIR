@@ -7340,10 +7340,11 @@ function syncLiveWindowHeight() {
     const headerEl = document.querySelector('header');
     const sysHeaderEl = document.querySelector('.system-header-bar');
     const stripEl = document.getElementById('live-compact-hud-strip');
+    const dssRouteEl = document.getElementById('dss-route-strip');
     const viewCtrlEl = document.querySelector('.map-view-controls');
 
     let contentH = 0;
-    [headerEl, sysHeaderEl, stripEl, viewCtrlEl].forEach((el) => {
+    [headerEl, sysHeaderEl, stripEl, dssRouteEl, viewCtrlEl].forEach((el) => {
       if (el && el.offsetHeight > 0) {
         contentH += el.getBoundingClientRect().height;
       }
@@ -7513,6 +7514,25 @@ function initWindowControlsUI() {
       const api = window.pywebview && window.pywebview.api;
       if (api && typeof api.set_close_behavior === 'function') {
         api.set_close_behavior(val);
+      }
+    });
+  }
+
+  const dssThreshInput = document.getElementById('setting-dss-route-threshold');
+  if (dssThreshInput && !dssThreshInput.dataset.bound) {
+    dssThreshInput.dataset.bound = '1';
+    try {
+      const savedThresh = localStorage.getItem('ed_dss_route_threshold');
+      if (savedThresh !== null && savedThresh !== '') dssThreshInput.value = savedThresh;
+    } catch (e) {}
+    dssThreshInput.addEventListener('change', () => {
+      const val = Math.max(0, parseInt(dssThreshInput.value, 10) || 2000000);
+      dssThreshInput.value = String(val);
+      try { localStorage.setItem('ed_dss_route_threshold', String(val)); } catch (e) {}
+      if (state.dssRouteCache) state.dssRouteCache = {};
+      if (state.selectedSystem && typeof renderSystemHeader === 'function') {
+        renderSystemHeader();
+        if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
       }
     });
   }

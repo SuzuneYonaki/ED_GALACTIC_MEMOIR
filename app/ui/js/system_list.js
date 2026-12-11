@@ -971,6 +971,219 @@ function renderSystemHeader() {
       }
     }
   }
+
+  if (typeof renderDssRouteStrip === 'function') {
+    renderDssRouteStrip(sys);
+  }
+}
+
+const _LS_IN_METERS = 299792458.0;
+
+function getDssRouteThresholdCr() {
+  try {
+    const raw = localStorage.getItem('ed_dss_route_threshold');
+    if (raw !== null && raw !== '') {
+      const n = parseInt(raw, 10);
+      if (Number.isFinite(n) && n >= 0) return n;
+    }
+  } catch (e) {}
+  return 2000000;
+}
+
+function estimateBodyTriangulationPosLs(body, bodyMap, memo, depth = 0) {
+  if (!body) return [0, 0, 0];
+  const bid = body.body_id;
+  if (memo[bid]) return memo[bid];
+  if (depth > 6) return [Number(body.distance_from_arrival_ls || 0), 0, 0];
+
+  const smaM = Number(body.semi_major_axis || 0);
+  const rLs = smaM > 0 ? (smaM / _LS_IN_METERS) : Number(body.distance_from_arrival_ls || 0);
+
+  let rel = [rLs, 0, 0];
+  if (body.mean_anomaly != null && body.orbital_inclination != null) {
+    const deg2rad = Math.PI / 180;
+    const M = Number(body.mean_anomaly || 0) * deg2rad;
+    const ecc = Number(body.eccentricity || 0);
+    const nu = M + 2 * ecc * Math.sin(M);
+    const omega = Number(body.periapsis || 0) * deg2rad;
+    const inc = Number(body.orbital_inclination || 0) * deg2rad;
+    const asc = Number(body.ascending_node || 0) * deg2rad;
+    const u = omega + nu;
+    const xp = rLs * Math.cos(u);
+    const yp = rLs * Math.sin(u);
+    const cosO = Math.cos(asc);
+    const sinO = Math.sin(asc);
+    const cosI = Math.cos(inc);
+    const sinI = Math.sin(inc);
+    rel = [
+      xp * cosO - yp * cosI * sinO,
+      xp * sinO + yp * cosI * cosO,
+      yp * sinI
+    ];
+  }
+
+  let parentOffset = [0, 0, 0];
+  let parents = body.parents_list || body.parents;
+  if (typeof parents === 'string') {
+    try { parents = JSON.parse(parents); } catch (e) { parents = null; }
+  }
+  if (Array.isArray(parents) && parents.length > 0) {
+    const firstParent = parents[0];
+    if (firstParent && typeof firstParent === 'object') {
+      const pKey = Object.keys(firstParent)[0];
+      const pId = Number(firstParent[pKey]);
+      if (pKey && pKey !== 'Null' && Number.isFinite(pId) && bodyMap[pId] && pId !== bid) {
+        parentOffset = estimateBodyTriangulationPosLs(bodyMap[pId], bodyMap, memo, depth + 1);
+      }
+    }
+  }
+
+  const pos = [parentOffset[0] + rel[0], parentOffset[1] + rel[1], parentOffset[2] + rel[2]];
+  memo[bid] = pos;
+  return pos;
+}
+
+function computeDssTriangulationRoute(sys, bodies, thresholdCr) {
+  const bodyMap = {};
+  (bodies || []).forEach(b => { if (b && b.body_id != null) bodyMap[b.body_id] = b; });
+  const memo = {};
+  const candidates = [];
+
+  (bodies || []).forEach(b => {
+    if (!b || b.star_type) return;
+    const dssVal = Number(b.max_potential_value || b.dss_value || 0);
+    if (dssVal < thresholdCr) return;
+    const pos = estimateBodyTriangulationPosLs(b, bodyMap, memo);
+    const rawName = b.body_name || '';
+    const sysPrefix = (sys && sys.star_system ? sys.star_system : '') + ' ';
+    const shortName = rawName.startsWith(sysPrefix)
+      ? rawName.slice(sysPrefix.length).trim()
+      : rawName.replace(/^.+?[A-Z]{2}-[A-Z]\s+[a-z]\d+(?:-\d+)?\s+/i, '').trim();
+    candidates.push({
+      body_id: b.body_id,
+      shortName: shortName || rawName,
+      dssVal,
+      pos
+    });
+  });
+
+  if (candidates.length === 0) return [];
+
+  const dist3d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const remaining = candidates.slice();
+  const route = [];
+  let curPos = [0, 0, 0];
+
+  while (remaining.length > 0) {
+    let bestIdx = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      const d = dist3d(curPos, remaining[i].pos);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = i;
+      }
+    }
+    const chosen = remaining.splice(bestIdx, 1)[0];
+    route.push({ ...chosen, stepDistLs: Math.round(bestD) });
+    curPos = chosen.pos;
+  }
+
+  // 2-opt local improvement keeping origin [0,0,0] fixed
+  if (route.length >= 3) {
+    const totalLen = (arr) => {
+      let s = dist3d([0, 0, 0], arr[0].pos);
+      for (let i = 1; i < arr.length; i++) s += dist3d(arr[i - 1].pos, arr[i].pos);
+      return s;
+    };
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < route.length - 1; i++) {
+        for (let k = i + 1; k < route.length; k++) {
+          const nextArr = route.slice(0, i).concat(route.slice(i, k + 1).reverse(), route.slice(k + 1));
+          if (totalLen(nextArr) + 1e-6 < totalLen(route)) {
+            for (let m = 0; m < route.length; m++) route[m] = nextArr[m];
+            improved = true;
+          }
+        }
+      }
+    }
+    route[0].stepDistLs = Math.round(dist3d([0, 0, 0], route[0].pos));
+    for (let i = 1; i < route.length; i++) {
+      route[i].stepDistLs = Math.round(dist3d(route[i - 1].pos, route[i].pos));
+    }
+  }
+
+  return route;
+}
+
+function renderDssRouteStrip(sys) {
+  const stripEl = document.getElementById('dss-route-strip');
+  if (!stripEl) return;
+  const bodies = (state.currentSystemData && Array.isArray(state.currentSystemData.bodies)) ? state.currentSystemData.bodies : [];
+  if (!sys || bodies.length === 0) {
+    stripEl.style.display = 'none';
+    stripEl.innerHTML = '';
+    return;
+  }
+
+  if (!state.dssRouteCache) state.dssRouteCache = {};
+  const sysAddr = String(sys.system_address || sys.star_system || '');
+  const threshold = getDssRouteThresholdCr();
+  const isFssComplete = Boolean(
+    (sys.total_bodies && sys.scanned_bodies >= sys.total_bodies) ||
+    state.jumpState === 'scanned'
+  );
+
+  // Compute initial triangulation order on FSS scan; once locked (full FSS or already computed for this system),
+  // do NOT recompute or reorder when moving between bodies.
+  const cached = state.dssRouteCache[sysAddr];
+  let routeOrder;
+  if (cached && cached.threshold === threshold && cached.locked) {
+    routeOrder = cached.route;
+  } else {
+    routeOrder = computeDssTriangulationRoute(sys, bodies, threshold);
+    const shouldLock = isFssComplete || (cached && cached.route && cached.route.length === routeOrder.length && routeOrder.length > 0);
+    state.dssRouteCache[sysAddr] = {
+      threshold,
+      locked: shouldLock,
+      route: routeOrder
+    };
+  }
+
+  if (!routeOrder || routeOrder.length === 0) {
+    stripEl.style.display = 'none';
+    stripEl.innerHTML = '';
+    return;
+  }
+
+  const bodyById = {};
+  bodies.forEach(b => { if (b && b.body_id != null) bodyById[b.body_id] = b; });
+
+  const threshM = (threshold / 1000000).toFixed(1) + 'M+';
+  const chipsHtml = routeOrder.map((step, idx) => {
+    const liveBody = bodyById[step.body_id];
+    const isMapped = Boolean(liveBody && (liveBody.dss_mapped || liveBody.was_mapped));
+    const valM = (step.dssVal / 1000000).toFixed(1) + 'M';
+    const distTag = idx === 0 ? `${step.stepDistLs}ls` : `+${step.stepDistLs}ls`;
+    return `<button type="button" class="dss-route-chip ${isMapped ? 'is-mapped' : ''}" data-dss-body-id="${step.body_id}" title="DSS見込 ${valM} Cr / 推定距離 ${distTag}">${isMapped ? '✓' : (idx + 1) + '.'} ${escapeHtml(step.shortName)} (${valM}·${distTag})</button>`;
+  }).join('<span style="opacity:0.45;">➜</span>');
+
+  stripEl.innerHTML = `<span style="color:#38bdf8;font-weight:bold;white-space:nowrap;">🛰️ DSS巡回 (${threshM}):</span> ${chipsHtml}`;
+  stripEl.style.display = 'flex';
+
+  stripEl.querySelectorAll('.dss-route-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const bid = Number(btn.getAttribute('data-dss-body-id'));
+      const targetBody = bodyById[bid];
+      if (targetBody) {
+        state.selectedBody = targetBody;
+        if (typeof renderBodyInspector === 'function') renderBodyInspector();
+        if (typeof focusAndScrollToTargetBody === 'function') focusAndScrollToTargetBody(bid);
+      }
+    });
+  });
 }
 
 // Collapsible Groups & Badges
@@ -1432,6 +1645,11 @@ function clearSystemBioSummary() {
   if (bioTotalCountEl) bioTotalCountEl.innerText = '';
   if (bioHighCol) bioHighCol.style.display = 'none';
   if (bioHighList) bioHighList.innerHTML = '';
+  const dssStrip = document.getElementById('dss-route-strip');
+  if (dssStrip) {
+    dssStrip.style.display = 'none';
+    dssStrip.innerHTML = '';
+  }
 }
 
 // Window / Global Export

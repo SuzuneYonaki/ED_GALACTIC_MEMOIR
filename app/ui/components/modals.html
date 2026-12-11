@@ -156,6 +156,15 @@
                 <option value="tray">最小化兼タスクトレイに格納</option>
               </select>
             </div>
+
+            <!-- DSS High-Value Route Threshold -->
+            <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: bold; color: #38bdf8;">🛰️ 高額DSS巡回ルート閾値 (Cr)</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);">FSSスキャン時、このCr値以上のサーフェイススキャン天体を三角測量で最短巡回順に並べます（例: 2000000 = 2M DSS）。</div>
+              </div>
+              <input type="number" id="setting-dss-route-threshold" class="search-input" min="0" step="250000" value="2000000" style="width: 130px; font-size: 0.8rem; padding: 4px 8px; text-align: right; color: #38bdf8; font-weight: bold;">
+            </div>
           </div>
 
           <!-- Language Selector -->
