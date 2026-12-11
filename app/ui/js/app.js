@@ -2107,6 +2107,9 @@ function renderFlatBodiesList(container, bodies) {
     if (state.showMiningTemp && body.surface_temperature !== null && body.surface_temperature !== undefined && body.landable) {
       badges.push(`<span class="tag-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">🌡️ ${Math.round(body.surface_temperature)}K</span>`);
     }
+    if (state.appMode === 'live' && body.landable && !body.star_type && body.bio_signals > 0) {
+      badges.push(`<span class="tag-badge" style="background: rgba(0, 255, 136, 0.16); color: var(--ed-green); border: 1px solid rgba(0, 255, 136, 0.45); font-weight: bold;">🌱 BIO: ${body.bio_signals}</span>`);
+    }
     if (body.geo_signals > 0) badges.push(`<span class="tag-badge" style="background: rgba(255,113,0,0.2); color: var(--ed-orange);">GEO: ${body.geo_signals}</span>`);
     const modSettings = getModuleSettings();
     if (modSettings.rhino !== false && body.mining_signals > 0) badges.push(`<span class="tag-badge" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);">⛏️ MINING: ${body.mining_signals}</span>`);
