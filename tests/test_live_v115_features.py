@@ -48,3 +48,7 @@ def test_header_display_customization_settings_and_css():
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "function initHeaderDisplaySettingsUI()" in js
     assert "function applyHeaderDisplayPrefs(prefs)" in js
+    assert "window.ttsState = ttsState" in js
+
+    sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "Number(activeTts.highBioThreshold)" in sys_js

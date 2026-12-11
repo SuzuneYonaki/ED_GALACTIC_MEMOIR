@@ -4770,6 +4770,7 @@ const ttsState = {
   volume: 1.0,
   rate: 1.0
 };
+if (typeof window !== 'undefined') window.ttsState = ttsState;
 
 let sharedAudioCtx = null;
 
@@ -5083,6 +5084,10 @@ async function loadTTSSettings() {
     if (saved) Object.assign(ttsState, JSON.parse(saved));
   }
   updateTTSHeaderIcon();
+  if (state.selectedSystem && typeof renderSystemHeader === 'function') {
+    renderSystemHeader();
+    if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
+  }
 }
 
 async function saveTTSSettings() {
@@ -5097,6 +5102,10 @@ async function saveTTSSettings() {
     console.warn('Failed to save TTS settings to server:', e);
   }
   updateTTSHeaderIcon();
+  if (state.selectedSystem && typeof renderSystemHeader === 'function') {
+    renderSystemHeader();
+    if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
+  }
 }
 
 function updateTTSHeaderIcon() {
@@ -6180,6 +6189,10 @@ async function initSettingsModal() {
 
       await saveTTSSettings();
       updateTTSHeaderIcon();
+      if (state.selectedSystem && typeof renderSystemHeader === 'function') {
+        renderSystemHeader();
+        if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
+      }
 
       // Feedback on Apply button without closing the modal
       const origText = btnSave.innerText;

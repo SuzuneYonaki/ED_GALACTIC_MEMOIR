@@ -883,8 +883,10 @@ function renderSystemHeader() {
 
     if (bioHighCol && bioHighList) {
       const bodies = (state.currentSystemData && Array.isArray(state.currentSystemData.bodies)) ? state.currentSystemData.bodies : [];
-      const threshold = (typeof ttsState !== 'undefined' && ttsState.highBioThreshold != null) ? ttsState.highBioThreshold : 40000000;
-      const isBaseMetric = (typeof ttsState !== 'undefined') && ((ttsState.highBioThresholdType === 'base') || (threshold < 20000000));
+      const activeTts = (typeof window !== 'undefined' && window.ttsState) ? window.ttsState : (typeof ttsState !== 'undefined' ? ttsState : null);
+      const rawThresh = (activeTts && activeTts.highBioThreshold != null) ? Number(activeTts.highBioThreshold) : 40000000;
+      const threshold = (Number.isFinite(rawThresh) && rawThresh > 0) ? rawThresh : 40000000;
+      const isBaseMetric = Boolean(activeTts && ((activeTts.highBioThresholdType === 'base') || (threshold < 20000000)));
       const highBodies = [];
       bodies.forEach((b) => {
         if (!b || b.star_type) return;
