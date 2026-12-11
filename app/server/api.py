@@ -2670,7 +2670,7 @@ def get_app_mode_endpoint():
     }
 
 
-WINDOW_CONTROL_HOOKS: Dict[str, Any] = {}
+WINDOW_CONTROL_HOOKS: dict = {}
 
 
 class WindowPinRequest(BaseModel):
