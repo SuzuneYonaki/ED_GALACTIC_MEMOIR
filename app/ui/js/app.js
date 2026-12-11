@@ -4755,8 +4755,8 @@ const ttsState = {
   enabled: false,
   highBioEnabled: false,
   highBioMode: 'both', // 'both' | 'tts' | 'buzzer'
-  highBioThreshold: 40000000,
-  highBioThresholdType: 'bonus',
+  highBioThreshold: 8000000,
+  highBioThresholdType: 'base',
   highBioText: '{body}、高額生物反応です。見込額{value}クレジット。',
   gggEnabled: true, // GGGは極めて希少なためデフォルト有効
   gggConfirmedEnabled: true,
@@ -4938,8 +4938,12 @@ function checkAndAnnounceHighBioBody(sysData, bodyData) {
   if (compareVal >= threshold) {
     announcedHighBioBodies.add(alertKey);
 
-    const formattedPayout = (totalEstimatedBio / 1000000).toFixed(1) + 'M';
     const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
+    const baseM = (totalBaseBio / 1000000).toFixed(1) + 'M';
+    const bonusM = (totalEstimatedBio / 1000000).toFixed(1) + 'M';
+    const formattedPayout = isEn
+      ? `base ${baseM}, first discovery ${bonusM}`
+      : `基本額${baseM}、初回ボーナス${bonusM}`;
     const defaultJaTpls = [
       '{body}、高額生物反応です。見込額{value}クレジット。',
       '{body}、生体シグナル{bio_count}件。推定額{value}クレジットです。'
@@ -6093,7 +6097,12 @@ async function initSettingsModal() {
     if (enabledToggle) enabledToggle.checked = Boolean(ttsState.enabled);
     if (highBioToggle) highBioToggle.checked = Boolean(ttsState.highBioEnabled);
     if (highBioModeSelect) highBioModeSelect.value = ttsState.highBioMode || 'both';
-    if (highBioThresholdSelect) highBioThresholdSelect.value = String(ttsState.highBioThreshold ?? 40000000);
+    if (highBioThresholdSelect) {
+      const rawThresh = Number(ttsState.highBioThreshold ?? 8000000);
+      const isBonusLegacy = (ttsState.highBioThresholdType === 'bonus') && rawThresh >= 20000000;
+      const baseDisplay = isBonusLegacy ? Math.round(rawThresh / 5) : rawThresh;
+      highBioThresholdSelect.value = String(baseDisplay);
+    }
     const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
     const defaultBioTpl = isEn
       ? '{body}, {bio_count} biological signals detected. Estimated value {value} credits.'
@@ -6168,8 +6177,9 @@ async function initSettingsModal() {
       if (highBioToggle) ttsState.highBioEnabled = highBioToggle.checked;
       if (highBioModeSelect) ttsState.highBioMode = highBioModeSelect.value;
       if (highBioThresholdSelect) {
-        ttsState.highBioThreshold = parseInt(highBioThresholdSelect.value, 10) || 40000000;
-        ttsState.highBioThresholdType = (ttsState.highBioThreshold < 20000000) ? 'base' : 'bonus';
+        const parsedVal = parseInt(highBioThresholdSelect.value, 10);
+        ttsState.highBioThreshold = Number.isFinite(parsedVal) && parsedVal >= 0 ? parsedVal : 8000000;
+        ttsState.highBioThresholdType = 'base';
       }
       if (highBioTextInput) ttsState.highBioText = highBioTextInput.value || '{body}、高額生物反応です。見込額{value}クレジット。';
       if (gggToggle) ttsState.gggEnabled = gggToggle.checked;
