@@ -195,6 +195,10 @@ def setup_webview_capture_flags(stream_mode=False):
         flags.extend([
             "--disable-gpu",
             "--disable-gpu-compositing",
+            "--disable-direct-composition",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--disable-gpu-sandbox",
         ])
     
     new_args_str = " ".join(flags)
