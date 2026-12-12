@@ -59,3 +59,18 @@ def test_live_hides_rarity_and_export_addons():
     assert "const liveHiddenAddons = new Set(['rarity_scorer', 'export_share']);" in js
     assert "if (state.appMode === 'live')" in js
 
+
+def test_live_center_vertical_splitter():
+    html = Path("app/ui/components/center_pane.html").read_text(encoding="utf-8")
+    assert 'id="center-header-collapsible"' in html
+    assert 'id="center-view-splitter"' in html
+
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert ".center-header-collapsible" in css
+    assert "body.mode-live .center-view-splitter" in css
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "function initCenterVerticalSplitter()" in js
+    assert "gm_live_center_header_height" in js
+
+

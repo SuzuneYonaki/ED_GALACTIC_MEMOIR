@@ -2734,6 +2734,103 @@ function initPaneManager() {
   setupResizer(resizerLeft, leftPane, false);
   setupResizer(resizerRight, rightPane, true);
 
+  // --- LIVE Mode Vertical Splitter between View controls bar and #map-content ---
+  function initCenterVerticalSplitter() {
+    const splitter = document.getElementById('center-view-splitter');
+    const headerBox = document.getElementById('center-header-collapsible');
+    const centerPane = document.querySelector('.center-pane');
+    const controlsBar = document.querySelector('.map-view-controls');
+    if (!splitter || !headerBox || !centerPane || !controlsBar) return;
+
+    const STORAGE_KEY = 'gm_live_center_header_height';
+
+    const getMaxHeaderHeight = () => {
+      const paneH = centerPane.getBoundingClientRect().height;
+      const controlsH = controlsBar.offsetHeight || 0;
+      const splitterH = splitter.offsetHeight || 6;
+      return Math.max(0, Math.floor(paneH - controlsH - splitterH));
+    };
+
+    const applySavedHeight = () => {
+      if (state.appMode !== 'live') {
+        headerBox.style.height = '';
+        return;
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null && saved !== '') {
+          const parsed = Number(saved);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            const maxH = getMaxHeaderHeight();
+            const clamped = maxH > 0 ? Math.min(parsed, maxH) : parsed;
+            headerBox.style.height = `${Math.round(clamped)}px`;
+          }
+        }
+      } catch (e) {}
+    };
+
+    applySavedHeight();
+
+    splitter.addEventListener('mousedown', (e) => {
+      if (state.appMode !== 'live') return;
+      e.preventDefault();
+      const startY = e.clientY;
+      const startH = headerBox.getBoundingClientRect().height;
+
+      splitter.classList.add('dragging');
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'ns-resize';
+
+      const onMouseMove = (ev) => {
+        const maxH = getMaxHeaderHeight();
+        const nextH = Math.round(Math.max(0, Math.min(maxH, startH + (ev.clientY - startY))));
+        headerBox.style.height = `${nextH}px`;
+      };
+
+      const onMouseUp = () => {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        splitter.classList.remove('dragging');
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+
+        const currentH = Math.round(headerBox.getBoundingClientRect().height);
+        try {
+          localStorage.setItem(STORAGE_KEY, String(currentH));
+        } catch (err) {}
+      };
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+
+    splitter.addEventListener('dblclick', () => {
+      if (state.appMode !== 'live') return;
+      headerBox.style.height = '';
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.appMode !== 'live') {
+        headerBox.style.height = '';
+        return;
+      }
+      if (headerBox.style.height) {
+        const currentH = parseFloat(headerBox.style.height);
+        const maxH = getMaxHeaderHeight();
+        if (Number.isFinite(currentH) && currentH > maxH) {
+          headerBox.style.height = `${maxH}px`;
+        }
+      }
+    });
+
+    window.syncCenterVerticalSplitter = applySavedHeight;
+  }
+
+  initCenterVerticalSplitter();
+
   // Expose global methods
   window.toggleLeftPane = toggleLeft;
   window.toggleRightPane = toggleRight;
@@ -4569,6 +4666,9 @@ async function initAppMode() {
   function updateSwitchButtonUI(mode) {
     const isLiveApp = (mode === 'live');
     document.body.classList.toggle('mode-live', isLiveApp);
+    if (typeof window.syncCenterVerticalSplitter === 'function') {
+      window.syncCenterVerticalSplitter();
+    }
     if (!btn) return;
     if (isLiveApp) {
       if (iconEl) iconEl.textContent = '🔭';
