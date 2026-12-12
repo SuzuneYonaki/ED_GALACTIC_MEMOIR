@@ -5898,6 +5898,10 @@ async function initSettingsModal() {
       const res = await fetch('/api/addons');
       const json = await res.json();
       addons = json.data ?? [];
+      if (state.appMode === 'live') {
+        const liveHiddenAddons = new Set(['rarity_scorer', 'export_share']);
+        addons = addons.filter((a) => !liveHiddenAddons.has(a?.id));
+      }
     } catch (e) {
       addonToggleList.innerHTML = `<div style="color: #f87171; font-size: 0.8rem;">${(typeof t === 'function' ? t('addons_load_failed') : null) || 'アドオン一覧の取得に失敗しました。'}</div>`;
       return;

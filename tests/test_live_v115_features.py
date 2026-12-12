@@ -52,3 +52,10 @@ def test_header_display_customization_settings_and_css():
 
     sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
     assert "Number(activeTts.highBioThreshold)" in sys_js
+
+
+def test_live_hides_rarity_and_export_addons():
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "const liveHiddenAddons = new Set(['rarity_scorer', 'export_share']);" in js
+    assert "if (state.appMode === 'live')" in js
+
