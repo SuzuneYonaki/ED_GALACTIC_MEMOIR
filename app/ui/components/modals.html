@@ -108,20 +108,20 @@
         <div id="tab-pane-ui" class="settings-tab-pane" style="display: none; flex-direction: column; gap: 14px;">
           <!-- Header Display Elements Customization (Top Priority) -->
           <div style="padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
-            <label style="font-weight: bold; color: var(--ed-cyan); font-size: 0.85rem; margin-bottom: 6px; display: block;">
+            <label style="font-weight: bold; color: var(--ed-cyan); font-size: 0.85rem; margin-bottom: 6px; display: block;" data-i18n="settings_hdr_display_title">
               🎛️ 星系ヘッダー表示項目（情報量の取捨選択）
             </label>
-            <div style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px;">
+            <div style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px;" data-i18n="settings_hdr_display_desc">
               不要なバッジや項目をオフにするとスペースが自動的に詰まり、LIVEウィンドウもコンパクトになります。
             </div>
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-region" class="hdr-pref-cb" data-hdr-pref="showRegion" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
-                <span>🧭 リージョン・ネビュラ</span>
+                <span data-i18n="hdr_pref_region">🧭 リージョン・ネビュラ</span>
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-distances" class="hdr-pref-cb" data-hdr-pref="showDistances" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
-                <span>📍 ランドマーク距離まとめ</span>
+                <span data-i18n="hdr_pref_distances">📍 ランドマーク距離まとめ</span>
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-edsm" class="hdr-pref-cb" data-hdr-pref="showEdsmBadge" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
@@ -129,39 +129,39 @@
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-coords" class="hdr-pref-cb" data-hdr-pref="showCoords" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
-                <span>📐 星系座標 [X, Y, Z]</span>
+                <span data-i18n="hdr_pref_coords">📐 星系座標 [X, Y, Z]</span>
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-copy" class="hdr-pref-cb" data-hdr-pref="showCopyBtn" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
-                <span>📋 コピーボタン</span>
+                <span data-i18n="hdr_pref_copy">📋 コピーボタン</span>
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                 <input type="checkbox" id="cb-hdr-scan-payout" class="hdr-pref-cb" data-hdr-pref="showScanPayouts" checked style="accent-color: var(--ed-cyan); cursor: pointer;">
-                <span>💰 FSS / 探査最大見込</span>
+                <span data-i18n="hdr_pref_scan_payout">💰 FSS / 探査最大見込</span>
               </label>
               <label class="star-cb-label" style="display: flex; align-items: center; gap: 6px; cursor: pointer; grid-column: span 2;">
                 <input type="checkbox" id="cb-hdr-bio-payout" class="hdr-pref-cb" data-hdr-pref="showBioPayouts" checked style="accent-color: var(--ed-green); cursor: pointer;">
-                <span>🌱 Exobiology 見込・確定・高額BIO一覧</span>
+                <span data-i18n="hdr_pref_bio_payout">🌱 Exobiology 見込・確定・高額BIO一覧</span>
               </label>
             </div>
 
             <!-- Close Button Behavior (LIVE Mode) -->
             <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
               <div>
-                <div style="font-size: 0.8rem; font-weight: bold; color: var(--ed-orange);">❌ 「×」ボタン押下時の挙動 (LIVE)</div>
-                <div style="font-size: 0.7rem; color: var(--text-secondary);">LIVEウィンドウの「×」ボタンを押したときに終了するか、タスクトレイへ格納するかを選べます。</div>
+                <div style="font-size: 0.8rem; font-weight: bold; color: var(--ed-orange);" data-i18n="settings_live_close_title">❌ 「×」ボタン押下時の挙動 (LIVE)</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);" data-i18n="settings_live_close_desc">LIVEウィンドウの「×」ボタンを押したときに終了するか、タスクトレイへ格納するかを選べます。</div>
               </div>
               <select id="setting-live-close-behavior" class="sort-select" style="font-size: 0.78rem; padding: 4px 8px;">
-                <option value="exit">そのまま終了する</option>
-                <option value="tray">最小化兼タスクトレイに格納</option>
+                <option value="exit" data-i18n="opt_live_close_exit">そのまま終了する</option>
+                <option value="tray" data-i18n="opt_live_close_tray">最小化兼タスクトレイに格納</option>
               </select>
             </div>
 
             <!-- DSS High-Value Route Threshold -->
             <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
               <div>
-                <div style="font-size: 0.8rem; font-weight: bold; color: #38bdf8;">🛰️ 高額DSS巡回ルート閾値 (Cr)</div>
-                <div style="font-size: 0.7rem; color: var(--text-secondary);">FSSスキャン時、このCr値以上のサーフェイススキャン天体を三角測量で最短巡回順に並べます（例: 2000000 = 2M DSS）。</div>
+                <div style="font-size: 0.8rem; font-weight: bold; color: #38bdf8;" data-i18n="settings_dss_thresh_title">🛰️ 高額DSS巡回ルート閾値 (Cr)</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);" data-i18n="settings_dss_thresh_desc">FSSスキャン時、このCr値以上のサーフェイススキャン天体を三角測量で最短巡回順に並べます（例: 2000000 = 2M DSS）。</div>
               </div>
               <input type="number" id="setting-dss-route-threshold" class="search-input" min="0" step="250000" value="2000000" style="width: 130px; font-size: 0.8rem; padding: 4px 8px; text-align: right; color: #38bdf8; font-weight: bold;">
             </div>

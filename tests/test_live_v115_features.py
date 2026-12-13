@@ -117,6 +117,21 @@ def test_high_value_bio_requires_actual_bio_signals():
     assert "if (actualBioSignals <= 0) return;" in sys_js
 
 
+def test_live_and_settings_i18n_keys_present():
+    i18n_js = Path("app/ui/js/i18n.js").read_text(encoding="utf-8")
+    for key in (
+        "btn_pin_top",
+        "btn_live_overlay",
+        "bio_high_value_short",
+        "dss_route_label",
+        "settings_hdr_display_title",
+        "settings_live_close_title",
+        "settings_dss_thresh_title",
+    ):
+        assert f"{key}:" in i18n_js
+
+
+
 
 
 

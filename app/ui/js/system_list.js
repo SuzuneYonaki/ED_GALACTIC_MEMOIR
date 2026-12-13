@@ -915,7 +915,7 @@ function renderSystemHeader() {
       });
       if (highBodies.length > 0) {
         bioHighCol.style.display = 'block';
-        if (bioHighLabel) bioHighLabel.innerText = `★ 高額BIO (${highBodies.length})`;
+        if (bioHighLabel) bioHighLabel.innerText = `${t('bio_high_value_short') || '★ 高額BIO'} (${highBodies.length})`;
         bioHighList.innerHTML = highBodies
           .map((hb) => `<span class="tag-badge" style="background: rgba(250, 204, 21, 0.14); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.4); font-size: 0.68rem; padding: 1px 5px; font-family: var(--font-mono); white-space: nowrap;">${escapeHtml(hb.shortName)} · 🌱 ${hb.bioCnt}</span>`)
           .join('');
@@ -1178,7 +1178,7 @@ function renderDssRouteStrip(sys) {
     return `<button type="button" class="dss-route-chip ${isMapped ? 'is-mapped' : ''}" data-dss-body-id="${step.body_id}" title="DSS見込 ${valM} Cr / 推定距離 ${distTag}">${isMapped ? '✓' : (idx + 1) + '.'} ${escapeHtml(step.shortName)} (${valM}·${distTag})</button>`;
   }).join('<span style="opacity:0.45;">➜</span>');
 
-  stripEl.innerHTML = `<span style="color:#38bdf8;font-weight:bold;white-space:nowrap;">🛰️ DSS巡回 (${threshM}):</span> ${chipsHtml}`;
+  stripEl.innerHTML = `<span style="color:#38bdf8;font-weight:bold;white-space:nowrap;">${t('dss_route_label') || '🛰️ DSS巡回'} (${threshM}):</span> ${chipsHtml}`;
   stripEl.style.display = 'flex';
 
   stripEl.querySelectorAll('.dss-route-chip').forEach(btn => {
