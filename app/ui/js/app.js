@@ -5727,6 +5727,51 @@ async function initSettingsModal() {
       });
     }
 
+    const btnHeaderUiReset = document.getElementById('btn-header-ui-reset');
+    if (btnHeaderUiReset) {
+      let uiResetArmed = false;
+      let uiResetArmTimer = null;
+
+      const disarmHeaderUiReset = () => {
+        uiResetArmed = false;
+        if (uiResetArmTimer) {
+          clearTimeout(uiResetArmTimer);
+          uiResetArmTimer = null;
+        }
+        const labelEl = document.getElementById('header-ui-reset-label');
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        if (labelEl) labelEl.textContent = lang === 'en' ? 'Reset UI' : 'UIリセット';
+        btnHeaderUiReset.style.background = 'rgba(239, 68, 68, 0.1)';
+        btnHeaderUiReset.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+        btnHeaderUiReset.style.color = '#fca5a5';
+      };
+
+      btnHeaderUiReset.addEventListener('click', () => {
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        const labelEl = document.getElementById('header-ui-reset-label');
+
+        if (!uiResetArmed) {
+          uiResetArmed = true;
+          if (labelEl) labelEl.textContent = lang === 'en' ? 'Confirm?' : '再クリックで実行';
+          btnHeaderUiReset.style.background = 'rgba(239, 68, 68, 0.35)';
+          btnHeaderUiReset.style.borderColor = '#ef4444';
+          btnHeaderUiReset.style.color = '#ffffff';
+          if (uiResetArmTimer) clearTimeout(uiResetArmTimer);
+          uiResetArmTimer = setTimeout(disarmHeaderUiReset, 4000);
+          return;
+        }
+
+        disarmHeaderUiReset();
+        const confirmMsg = lang === 'en'
+          ? 'Double-check: Reset all UI elements (pane sizes, splitter position, header toggles, font size, compact HUD) to defaults?'
+          : '【最終確認】UIエレメント（ペイン幅・開閉、上下境界位置、ヘッダー表示、文字サイズ、簡易HUD等）を初期状態にリセットしますか？';
+        if (!window.confirm(confirmMsg)) return;
+        if (typeof window.resetAllUIElements === 'function') {
+          window.resetAllUIElements();
+        }
+      });
+    }
+
     if (presetBtns) {
       presetBtns.forEach(btn => {
         btn.addEventListener('click', () => {

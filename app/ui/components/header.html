@@ -119,6 +119,12 @@
     </div>
 
     <div class="header-actions">
+      <!-- Header UI Reset Button (Placed directly to the left of JP/EN) -->
+      <button type="button" id="btn-header-ui-reset" class="view-btn" style="padding: 3px 7px; font-size: 0.72rem; color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;" data-i18n-title="tip_header_ui_reset" title="UIレイアウト・表示設定を初期状態にリセット（誤操作防止のため2段階確認を行います）">
+        <span>↺</span>
+        <span id="header-ui-reset-label" data-i18n="btn_header_ui_reset">UIリセット</span>
+      </button>
+
       <!-- Language Switcher (Placed directly to the left of Galactic Reach) -->
       <div class="lang-switch-group" style="display: flex; gap: 2px; background: var(--bg-card); padding: 2px; border-radius: 4px; border: 1px solid var(--border-color); flex-shrink: 0;" data-i18n-title="tip_lang_switch" title="言語切替 / Language Switch">
         <button id="btn-lang-ja" class="view-btn active" style="padding: 3px 6px; font-size: 0.72rem;" data-i18n-title="tip_modal_header_lang_ja" title="日本語に切り替え">JP</button>

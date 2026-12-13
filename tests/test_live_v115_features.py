@@ -99,6 +99,18 @@ def test_settings_modal_has_ui_elements_reset():
     assert "gm_live_center_header_height" in js
 
 
+def test_header_ui_reset_button_left_of_lang_switch():
+    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
+    reset_idx = header.index('id="btn-header-ui-reset"')
+    lang_idx = header.index('class="lang-switch-group"')
+    assert reset_idx < lang_idx
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "btn-header-ui-reset" in js
+    assert "uiResetArmed" in js
+
+
+
 
 
 
