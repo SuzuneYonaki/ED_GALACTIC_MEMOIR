@@ -87,7 +87,7 @@ def test_header_scanned_count_badge_next_to_system_name():
 def test_minimized_header_shows_only_lang_and_settings():
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "@media (max-width: 620px), (max-height: 240px)" in css
-    assert ".header-actions > *:not(.lang-switch-group):not(#btn-settings-open)" in css
+    assert ".header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open)" in css
 
 
 def test_settings_modal_has_ui_elements_reset():

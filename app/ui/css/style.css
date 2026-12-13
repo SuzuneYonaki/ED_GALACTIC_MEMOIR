@@ -4737,9 +4737,10 @@ body.mode-live .main-container.layout-2col-left .left-cards-col {
     flex-wrap: nowrap !important;
     gap: 6px !important;
   }
-  .header-actions > *:not(.lang-switch-group):not(#btn-settings-open) {
+  .header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open) {
     display: none !important;
   }
+  .header-actions #btn-header-ui-reset,
   .header-actions .lang-switch-group,
   .header-actions #btn-settings-open {
     display: inline-flex !important;
