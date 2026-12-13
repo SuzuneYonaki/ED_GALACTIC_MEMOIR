@@ -929,7 +929,13 @@ function renderSystemHeader() {
   }
 
   const totalB = sys.total_bodies || sys.scanned_bodies || 0;
-  document.getElementById('body-count-badge').innerText = `${t('scanned_badge')}: ${sys.scanned_bodies} / ${totalB}`;
+  const scannedText = `${t('scanned_badge')}: ${sys.scanned_bodies} / ${totalB}`;
+  document.getElementById('body-count-badge').innerText = scannedText;
+  const headerBodyCountEl = document.getElementById('header-body-count-badge');
+  if (headerBodyCountEl) {
+    headerBodyCountEl.innerText = scannedText;
+    headerBodyCountEl.style.display = 'inline-flex';
+  }
 
   // CMDR Data Share Dropdown & Shared / External Badge in Header
   const shareDropdownContainer = document.getElementById('share-dropdown-container');

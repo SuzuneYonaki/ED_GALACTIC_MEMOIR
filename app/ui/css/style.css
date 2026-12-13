@@ -1607,6 +1607,19 @@ header {
   letter-spacing: 1px;
 }
 
+.header-body-count-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  align-items: center;
+}
+
 .system-coords {
   font-family: var(--font-mono);
   font-size: 0.8rem;

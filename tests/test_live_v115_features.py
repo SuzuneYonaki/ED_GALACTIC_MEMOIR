@@ -74,3 +74,14 @@ def test_live_center_vertical_splitter():
     assert "gm_live_center_header_height" in js
 
 
+def test_header_scanned_count_badge_next_to_system_name():
+    html = Path("app/ui/components/center_pane.html").read_text(encoding="utf-8")
+    sys_name_idx = html.index('id="current-system-name"')
+    badge_idx = html.index('id="header-body-count-badge"')
+    assert sys_name_idx < badge_idx
+
+    sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "header-body-count-badge" in sys_js
+
+
+
