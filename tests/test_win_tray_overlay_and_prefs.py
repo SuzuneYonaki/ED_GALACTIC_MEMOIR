@@ -56,3 +56,11 @@ def test_on_window_closing_return_semantics():
     assert "/api/window/resize" in api_py
 
 
+def test_webview_capture_flags_patch_edge_creation_properties():
+    run_py = Path("run.py").read_text(encoding="utf-8")
+    assert "--disable-features=ElasticOverscroll,CalculateNativeWinOcclusion" in run_py
+    assert "--disable-gpu-compositing" in run_py
+    assert "props.AdditionalBrowserArguments = merged" in run_py
+
+
+

@@ -179,39 +179,57 @@ def wait_for_server(url, timeout=12.0):
 
 def setup_webview_capture_flags(stream_mode=False):
     """Configures Chromium/WebView2 flags for OBS Studio and Window Capture compatibility.
-    
-    - CalculateNativeWinOcclusion & disable-backgrounding-occluded-windows:
-      Always disabled to ensure uninterrupted background rendering when the app is placed
-      behind Elite Dangerous or other full-screen windows, preventing video stream freeze.
+
+    - ElasticOverscroll,CalculateNativeWinOcclusion & disable-backgrounding-occluded-windows:
+      Combined into a single --disable-features flag so Chromium does not overwrite one with another.
     - disable-gpu & disable-gpu-compositing:
       Optional stream compatibility mode for multi-GPU setups or BitBlt capture mode
       to prevent black screen issues.
     """
     flags = [
-        "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-features=ElasticOverscroll,CalculateNativeWinOcclusion",
         "--disable-backgrounding-occluded-windows",
     ]
     if stream_mode:
         flags.extend([
             "--disable-gpu",
             "--disable-gpu-compositing",
-            "--disable-direct-composition",
-            "--use-gl=angle",
-            "--use-angle=swiftshader",
             "--disable-gpu-sandbox",
         ])
-    
+
     new_args_str = " ".join(flags)
-    existing_args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
-    if existing_args:
-        merged = existing_args
-        for f in flags:
-            if f not in merged:
-                merged += f" {f}"
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = merged.strip()
-    else:
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = new_args_str
-    log_msg(f"[WebView2 Capture Flags] {os.environ.get('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS')}")
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = new_args_str
+    log_msg(f"[WebView2 Capture Flags] {new_args_str}")
+
+    if os.name == "nt":
+        try:
+            import webview.platforms.edgechromium as ec
+            orig_webview2 = ec.WebView2
+            if not getattr(orig_webview2, "_gm_capture_patched", False):
+                class _CaptureWebView2(orig_webview2):
+                    _gm_capture_patched = True
+
+                    def EnsureCoreWebView2Async(self, env=None):
+                        try:
+                            props = getattr(self, "CreationProperties", None)
+                            if props is not None:
+                                existing = str(getattr(props, "AdditionalBrowserArguments", "") or "")
+                                extra_parts = []
+                                for tok in existing.split():
+                                    if tok.startswith("--disable-features="):
+                                        continue
+                                    if tok not in flags:
+                                        extra_parts.append(tok)
+                                merged = " ".join(flags + extra_parts).strip()
+                                props.AdditionalBrowserArguments = merged
+                                log_msg(f"[WebView2 CreationProperties] {merged}")
+                        except Exception as exc:
+                            log_msg(f"[WebView2 CreationProperties Error] {exc!r}")
+                        return super().EnsureCoreWebView2Async(env)
+
+                ec.WebView2 = _CaptureWebView2
+        except Exception as exc:
+            log_msg(f"[WebView2 Patch Warning] {exc!r}")
 
 def main():
     log_msg(f"=== Starting ED Journal Analyzer (PID {os.getpid()}) ===")
