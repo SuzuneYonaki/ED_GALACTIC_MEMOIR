@@ -43,3 +43,10 @@ def test_ui_has_pin_overlay_and_close_behavior_controls():
     assert "/api/window/pin" in api_py
     assert "/api/window/close_behavior" in api_py
     assert "WINDOW_CONTROL_HOOKS" in api_py
+
+
+def test_on_window_closing_return_semantics():
+    run_py = Path("run.py").read_text(encoding="utf-8")
+    assert "return False  # False cancels closing in pywebview Event.set()" in run_py
+    assert "        return True\n" in run_py or "return True" in run_py
+

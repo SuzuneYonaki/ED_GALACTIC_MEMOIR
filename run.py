@@ -490,8 +490,8 @@ def main():
                     window.hide()
                 except Exception:
                     pass
-                return True  # True cancels closing in pywebview WinForms BrowserForm
-            return False
+                return False  # False cancels closing in pywebview Event.set()
+            return True
 
         def on_window_closed():
             tray = _tray_holder.get("tray")
