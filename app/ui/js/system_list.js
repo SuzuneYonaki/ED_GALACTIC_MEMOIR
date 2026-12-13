@@ -890,9 +890,11 @@ function renderSystemHeader() {
       const highBodies = [];
       bodies.forEach((b) => {
         if (!b || b.star_type) return;
+        const actualBioSignals = Number(b.bio_signals || 0);
+        if (actualBioSignals <= 0) return;
         const cands = b.exobiology || b.potential_exobiology || b.predicted_bio_candidates || [];
-        const bioCnt = b.bio_signals || cands.length || 0;
-        if (!bioCnt || cands.length === 0) return;
+        if (cands.length === 0) return;
+        const bioCnt = actualBioSignals;
         let totBase = 0;
         let totBonus = 0;
         cands.slice(0, bioCnt).forEach((cand) => {

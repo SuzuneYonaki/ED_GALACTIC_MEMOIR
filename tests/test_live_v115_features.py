@@ -108,6 +108,14 @@ def test_header_ui_reset_button_left_of_lang_switch():
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "btn-header-ui-reset" in js
     assert "uiResetArmed" in js
+    assert "ui-reset-confirm-overlay" in js
+
+
+def test_high_value_bio_requires_actual_bio_signals():
+    sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "const actualBioSignals = Number(b.bio_signals || 0);" in sys_js
+    assert "if (actualBioSignals <= 0) return;" in sys_js
+
 
 
 

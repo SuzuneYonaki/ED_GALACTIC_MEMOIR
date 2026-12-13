@@ -5709,21 +5709,66 @@ async function initSettingsModal() {
       window.dispatchEvent(new Event('resize'));
     };
 
+    function showUiResetConfirmModal(message, onConfirm) {
+      const existing = document.getElementById('ui-reset-confirm-overlay');
+      if (existing) existing.remove();
+
+      const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+      const overlay = document.createElement('div');
+      overlay.id = 'ui-reset-confirm-overlay';
+      overlay.style.cssText = 'position: fixed; inset: 0; background: rgba(5, 8, 14, 0.82); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 8px;';
+
+      const card = document.createElement('div');
+      card.style.cssText = 'background: #111827; border: 1px solid rgba(239, 68, 68, 0.65); border-radius: 6px; padding: 10px 14px; max-width: 420px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 8px;';
+
+      const textEl = document.createElement('div');
+      textEl.style.cssText = 'font-size: 0.78rem; color: #f1f5f9; line-height: 1.4;';
+      textEl.textContent = message;
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display: flex; justify-content: flex-end; gap: 8px;';
+
+      const btnCancel = document.createElement('button');
+      btnCancel.type = 'button';
+      btnCancel.className = 'view-btn';
+      btnCancel.style.cssText = 'padding: 4px 12px; font-size: 0.75rem;';
+      btnCancel.textContent = lang === 'en' ? 'Cancel' : 'キャンセル';
+      btnCancel.addEventListener('click', () => overlay.remove());
+
+      const btnOk = document.createElement('button');
+      btnOk.type = 'button';
+      btnOk.className = 'view-btn';
+      btnOk.style.cssText = 'padding: 4px 12px; font-size: 0.75rem; background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; font-weight: bold;';
+      btnOk.textContent = lang === 'en' ? 'Reset UI' : 'リセット実行';
+      btnOk.addEventListener('click', () => {
+        overlay.remove();
+        onConfirm();
+      });
+
+      btnRow.appendChild(btnCancel);
+      btnRow.appendChild(btnOk);
+      card.appendChild(textEl);
+      card.appendChild(btnRow);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+    }
+
     const btnResetUiElements = document.getElementById('btn-reset-ui-elements');
     if (btnResetUiElements) {
       btnResetUiElements.addEventListener('click', () => {
         const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
         const msg = lang === 'en'
-          ? 'Reset all UI elements (pane sizes, splitter position, header toggles, font size, compact HUD) to defaults?'
-          : 'UIエレメント（ペイン幅・開閉、上下境界位置、ヘッダー表示、文字サイズ、簡易HUD等）を初期状態に戻しますか？';
-        if (!window.confirm(msg)) return;
-        window.resetAllUIElements();
-        const statusEl = document.getElementById('status-reset-ui-elements');
-        if (statusEl) {
-          statusEl.textContent = lang === 'en' ? 'UI elements have been reset to defaults.' : 'UIエレメントを初期状態に戻しました。';
-          statusEl.style.display = 'block';
-          setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
-        }
+          ? 'Reset all UI elements to defaults?'
+          : 'UIエレメントを初期状態に戻しますか？';
+        showUiResetConfirmModal(msg, () => {
+          window.resetAllUIElements();
+          const statusEl = document.getElementById('status-reset-ui-elements');
+          if (statusEl) {
+            statusEl.textContent = lang === 'en' ? 'UI elements have been reset to defaults.' : 'UIエレメントを初期状態に戻しました。';
+            statusEl.style.display = 'block';
+            setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+          }
+        });
       });
     }
 
@@ -5763,12 +5808,13 @@ async function initSettingsModal() {
 
         disarmHeaderUiReset();
         const confirmMsg = lang === 'en'
-          ? 'Double-check: Reset all UI elements (pane sizes, splitter position, header toggles, font size, compact HUD) to defaults?'
-          : '【最終確認】UIエレメント（ペイン幅・開閉、上下境界位置、ヘッダー表示、文字サイズ、簡易HUD等）を初期状態にリセットしますか？';
-        if (!window.confirm(confirmMsg)) return;
-        if (typeof window.resetAllUIElements === 'function') {
-          window.resetAllUIElements();
-        }
+          ? 'Reset all UI elements to defaults?'
+          : 'UIエレメントを初期状態にリセットしますか？';
+        showUiResetConfirmModal(confirmMsg, () => {
+          if (typeof window.resetAllUIElements === 'function') {
+            window.resetAllUIElements();
+          }
+        });
       });
     }
 
