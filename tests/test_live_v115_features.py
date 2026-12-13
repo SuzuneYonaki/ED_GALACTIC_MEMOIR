@@ -90,5 +90,15 @@ def test_minimized_header_shows_only_lang_and_settings():
     assert ".header-actions > *:not(.lang-switch-group):not(#btn-settings-open)" in css
 
 
+def test_settings_modal_has_ui_elements_reset():
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="btn-reset-ui-elements"' in modals
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "window.resetAllUIElements" in js
+    assert "gm_live_center_header_height" in js
+
+
+
 
 

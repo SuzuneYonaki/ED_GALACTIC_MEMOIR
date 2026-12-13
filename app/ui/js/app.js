@@ -5594,6 +5594,7 @@ async function initSettingsModal() {
     // Initial apply
     const curSize = getCurrentFontSize();
     setFontSize(curSize);
+    window.setBaseFontSize = setFontSize;
 
     if (inputSize) {
       inputSize.addEventListener('change', (e) => {
@@ -5623,6 +5624,106 @@ async function initSettingsModal() {
     if (btnReset) {
       btnReset.addEventListener('click', () => {
         setFontSize(18);
+      });
+    }
+
+    window.resetAllUIElements = function resetAllUIElements() {
+      const uiKeys = [
+        'ed_left_pane_width',
+        'ed_right_pane_width',
+        'ed_left_pane_collapsed',
+        'ed_right_pane_collapsed',
+        'ed_left_controls_collapsed',
+        'ed_right_pane_is_floating',
+        'ed_right_pane_floating_pos',
+        'gm_live_center_header_height',
+        'ed_header_stats_collapsed',
+        'ed_collapsed_groups',
+        'ed_inspector_notes_collapsed',
+        'ed_ui_layout',
+        'app_base_font_size',
+        'ed_theme',
+        'ed_header_display_prefs',
+        'ed_live_compact_mode',
+        'ed_live_compact_auto_panes',
+        'ed_jump_unit_mode',
+        'ed_value_unit_mode',
+      ];
+      uiKeys.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+
+      if (typeof window.setBaseFontSize === 'function') {
+        window.setBaseFontSize(18);
+      } else {
+        document.documentElement.style.fontSize = '18px';
+      }
+
+      const headerBox = document.getElementById('center-header-collapsible');
+      if (headerBox) headerBox.style.height = '';
+
+      const leftPane = document.getElementById('left-pane');
+      const rightPane = document.getElementById('right-pane');
+      const leftControlsCol = document.getElementById('left-controls-col');
+      if (leftPane) leftPane.style.width = '';
+      if (rightPane) {
+        rightPane.style.width = '';
+        rightPane.classList.remove('floating-mode');
+        rightPane.style.left = '';
+        rightPane.style.top = '';
+        rightPane.style.height = '';
+      }
+      if (leftControlsCol) leftControlsCol.classList.remove('collapsed');
+
+      const isLive = state.appMode === 'live';
+      if (typeof window.toggleLeftPane === 'function') window.toggleLeftPane(isLive);
+      if (typeof window.toggleRightPane === 'function') window.toggleRightPane(isLive);
+
+      if (typeof window.applyHeaderDisplayPrefs === 'function') {
+        const defPrefs = {
+          showRegion: true,
+          showDistances: true,
+          showEdsmBadge: true,
+          showCoords: true,
+          showCopyBtn: true,
+          showScanPayouts: true,
+          showBioPayouts: true,
+        };
+        document.querySelectorAll('.hdr-pref-cb').forEach((cb) => {
+          cb.checked = true;
+        });
+        window.applyHeaderDisplayPrefs(defPrefs);
+      }
+
+      const cbCompact = document.getElementById('cb-live-compact-mode');
+      const cbCompactPanes = document.getElementById('cb-live-compact-auto-panes');
+      if (cbCompact) cbCompact.checked = false;
+      if (cbCompactPanes) cbCompactPanes.checked = true;
+      document.body.classList.remove('live-compact-active');
+
+      document.body.removeAttribute('data-theme');
+      document.querySelectorAll('.theme-card-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.theme === 'default');
+      });
+
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    const btnResetUiElements = document.getElementById('btn-reset-ui-elements');
+    if (btnResetUiElements) {
+      btnResetUiElements.addEventListener('click', () => {
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        const msg = lang === 'en'
+          ? 'Reset all UI elements (pane sizes, splitter position, header toggles, font size, compact HUD) to defaults?'
+          : 'UIエレメント（ペイン幅・開閉、上下境界位置、ヘッダー表示、文字サイズ、簡易HUD等）を初期状態に戻しますか？';
+        if (!window.confirm(msg)) return;
+        window.resetAllUIElements();
+        const statusEl = document.getElementById('status-reset-ui-elements');
+        if (statusEl) {
+          statusEl.textContent = lang === 'en' ? 'UI elements have been reset to defaults.' : 'UIエレメントを初期状態に戻しました。';
+          statusEl.style.display = 'block';
+          setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+        }
       });
     }
 

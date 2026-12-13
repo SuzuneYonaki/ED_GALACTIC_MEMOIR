@@ -277,6 +277,18 @@
               🛡️ <b>セーフティ機構</b>: 極端な数値の入力により画面が崩れた場合でも、ヘッダー右上の「⚙️ 設定」ボタンは常に最前面に表示されます。また、キーボードの <kbd style="background: rgba(0,0,0,0.4); padding: 1px 4px; border-radius: 3px; border: 1px solid #fbbf24; font-family: monospace;">Ctrl + 0</kbd> を押すことでいつでも即座に標準 (18px) にリセットできます。
             </div>
 
+            <!-- UI Element / Layout Full Reset -->
+            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); padding: 10px 12px; border-radius: 6px;">
+                <div>
+                  <div style="font-weight: bold; color: #fca5a5; font-size: 0.84rem;" data-i18n="settings_reset_ui_title">🧹 UIエレメントの初期化</div>
+                  <div style="font-size: 0.73rem; color: var(--text-secondary); margin-top: 2px;" data-i18n="settings_reset_ui_desc">ペイン幅・開閉、上下境界位置、ヘッダー表示設定、文字サイズ、簡易HUDなどのUI配置を初期状態へ戻します。</div>
+                </div>
+                <button type="button" id="btn-reset-ui-elements" class="view-btn" style="padding: 6px 12px; font-size: 0.78rem; white-space: nowrap; color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.16); font-weight: bold;" data-i18n="btn_reset_ui_elements">UIを初期化</button>
+              </div>
+              <div id="status-reset-ui-elements" style="font-size: 0.74rem; color: var(--ed-cyan); margin-top: 6px; display: none;"></div>
+            </div>
+
             <!-- Module Display Customization -->
             <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
               <label style="font-weight: bold; color: var(--ed-orange); font-size: 0.85rem; margin-bottom: 6px; display: block;" data-i18n="settings_modules_label">
