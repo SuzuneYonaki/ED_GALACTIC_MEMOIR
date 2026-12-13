@@ -49,4 +49,10 @@ def test_on_window_closing_return_semantics():
     run_py = Path("run.py").read_text(encoding="utf-8")
     assert "return False  # False cancels closing in pywebview Event.set()" in run_py
     assert "        return True\n" in run_py or "return True" in run_py
+    assert "def resize_window(self, width: int, height: int):" in run_py
+    assert 'WINDOW_CONTROL_HOOKS["resize_window"]' in run_py
+
+    api_py = Path("app/server/api.py").read_text(encoding="utf-8")
+    assert "/api/window/resize" in api_py
+
 

@@ -2686,6 +2686,11 @@ class WindowCloseBehaviorRequest(BaseModel):
     behavior: str = "exit"
 
 
+class WindowResizeRequest(BaseModel):
+    width: int = 1024
+    height: int = 640
+
+
 @app.post("/api/window/pin")
 def window_pin_endpoint(req: WindowPinRequest):
     fn = WINDOW_CONTROL_HOOKS.get("set_pin")
@@ -2707,6 +2712,14 @@ def window_close_behavior_endpoint(req: WindowCloseBehaviorRequest):
     fn = WINDOW_CONTROL_HOOKS.get("set_close_behavior")
     if callable(fn):
         return fn(str(req.behavior))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/resize")
+def window_resize_endpoint(req: WindowResizeRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("resize_window")
+    if callable(fn):
+        return fn(int(req.width), int(req.height))
     return {"ok": False, "error": "Window hook not attached"}
 
 

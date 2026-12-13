@@ -432,11 +432,35 @@ def main():
                     "overlay": _style_ctrl.is_overlay,
                 }
 
+            def resize_window(self, width: int, height: int):
+                win = _window_holder.get("window")
+                w = max(500, int(width))
+                h = max(160, int(height))
+                if win is not None:
+                    try:
+                        from app.services.win_tray_overlay import _run_on_ui_thread
+                        def _do_resize():
+                            form = getattr(win, "native", None)
+                            if form is not None:
+                                import System.Windows.Forms as WinForms
+                                import System.Drawing as Drawing
+                                if form.WindowState == WinForms.FormWindowState.Maximized:
+                                    form.WindowState = WinForms.FormWindowState.Normal
+                                form.Size = Drawing.Size(w, h)
+                        _run_on_ui_thread(win, _do_resize)
+                    except Exception:
+                        try:
+                            win.resize(w, h)
+                        except Exception:
+                            pass
+                return {"ok": True, "width": w, "height": h}
+
         window_api = _WindowApi()
         WINDOW_CONTROL_HOOKS["set_pin"] = window_api.set_always_on_top
         WINDOW_CONTROL_HOOKS["set_overlay"] = window_api.set_overlay_mode
         WINDOW_CONTROL_HOOKS["set_close_behavior"] = window_api.set_close_behavior
         WINDOW_CONTROL_HOOKS["get_prefs"] = window_api.get_window_prefs
+        WINDOW_CONTROL_HOOKS["resize_window"] = window_api.resize_window
         if is_ready:
             is_live_mode = (APP_MODE == "live")
             win_title = (
@@ -447,8 +471,8 @@ def main():
             window = webview.create_window(
                 title=win_title,
                 url=url,
-                width=920 if is_live_mode else 1380,
-                height=240 if is_live_mode else 840,
+                width=1024 if is_live_mode else 1380,
+                height=640 if is_live_mode else 840,
                 min_size=(500, 160) if is_live_mode else (1024, 660),
                 maximized=False if is_live_mode else True,
                 js_api=window_api,

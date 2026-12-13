@@ -5706,6 +5706,15 @@ async function initSettingsModal() {
         btn.classList.toggle('active', btn.dataset.theme === 'default');
       });
 
+      try {
+        const targetSize = isLive ? { width: 1024, height: 640 } : { width: 1380, height: 840 };
+        fetch('/api/window/resize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(targetSize),
+        }).catch(() => {});
+      } catch (e) {}
+
       window.dispatchEvent(new Event('resize'));
     };
 
