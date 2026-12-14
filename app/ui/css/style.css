@@ -1713,7 +1713,8 @@ header {
 }
 
 .center-header-collapsible {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-height: 0;
   overflow: hidden;
   background: var(--bg-secondary);
 }

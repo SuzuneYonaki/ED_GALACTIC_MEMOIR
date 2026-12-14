@@ -2817,13 +2817,17 @@ function initPaneManager() {
         headerBox.style.height = '';
         return;
       }
-      if (headerBox.style.height) {
-        const currentH = parseFloat(headerBox.style.height);
-        const maxH = getMaxHeaderHeight();
-        if (Number.isFinite(currentH) && currentH > maxH) {
-          headerBox.style.height = `${maxH}px`;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null && saved !== '') {
+          const parsed = Number(saved);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            const maxH = getMaxHeaderHeight();
+            const clamped = maxH > 0 ? Math.min(parsed, maxH) : 0;
+            headerBox.style.height = `${Math.round(clamped)}px`;
+          }
         }
-      }
+      } catch (e) {}
     });
 
     window.syncCenterVerticalSplitter = applySavedHeight;
