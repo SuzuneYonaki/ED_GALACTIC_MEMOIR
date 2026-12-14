@@ -4689,16 +4689,29 @@ async function initAppMode() {
     }
   }
 
+  let canSwitchAppMode = true;
+  let missingTargetExe = '';
   try {
     const res = await fetch('/api/app_mode');
     if (res.ok) {
       const data = await res.json();
       state.appMode = data.mode === 'live' ? 'live' : 'explorer';
+      canSwitchAppMode = (data.can_switch !== false);
+      missingTargetExe = data.target_exe || '';
     }
   } catch (e) {
     state.appMode = 'explorer';
   }
   updateSwitchButtonUI(state.appMode);
+  if (btn && !canSwitchAppMode) {
+    btn.disabled = true;
+    btn.style.opacity = '0.45';
+    btn.style.cursor = 'not-allowed';
+    const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+    btn.title = lang === 'en'
+      ? `Cannot switch: ${missingTargetExe || 'target executable'} not found in the same folder.`
+      : `同じフォルダに ${missingTargetExe || '切り替え先EXE'} が見つからないため切り替えできません。`;
+  }
   if (state.appMode === 'live') {
     if (state.currentView === 'sysmap') {
       switchCenterPaneView(null, { forceClose: true });

@@ -77,6 +77,14 @@ def test_overlay_enforces_hwnd_topmost():
     assert "body.mode-live:not(.live-overlay-btn-enabled) #btn-live-overlay" in css
 
 
+def test_app_mode_endpoint_reports_can_switch():
+    api_py = Path("app/server/api.py").read_text(encoding="utf-8")
+    assert '"can_switch": bool(can_switch)' in api_py
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "canSwitchAppMode" in js
+
+
+
 
 
 
