@@ -82,6 +82,7 @@ def test_header_scanned_count_badge_next_to_system_name():
 
     sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
     assert "header-body-count-badge" in sys_js
+    assert 'id="btn-copy-system"' not in html
 
 
 def test_minimized_header_wraps_and_overlay_prioritizes_view_or_bio():
