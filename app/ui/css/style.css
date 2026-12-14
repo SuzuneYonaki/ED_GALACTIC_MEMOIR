@@ -4670,13 +4670,27 @@ body.live-overlay-active {
   background: rgba(10, 12, 16, 0.72) !important;
 }
 
-body.live-overlay-active header {
-  display: none !important;
-}
-
+body.live-overlay-active header,
 body.live-overlay-active .map-view-controls,
 body.live-overlay-active #center-view-splitter {
   display: none !important;
+}
+
+/* Overlay with a selected View mode: hide header to maximize the View area */
+body.live-overlay-active.live-view-is-open #center-header-collapsible {
+  display: none !important;
+}
+
+/* Overlay with NO View mode selected: show only BIO payout / high-value BIO block */
+body.live-overlay-active:not(.live-view-is-open) .system-title-row,
+body.live-overlay-active:not(.live-view-is-open) .payout-scan-col,
+body.live-overlay-active:not(.live-view-is-open) #live-compact-hud-strip {
+  display: none !important;
+}
+body.live-overlay-active:not(.live-view-is-open) .system-total-payout,
+body.live-overlay-active:not(.live-view-is-open) #system-bio-payout-box {
+  width: 100%;
+  justify-content: flex-start;
 }
 
 .dss-route-strip {
@@ -4744,29 +4758,18 @@ body.mode-live .main-container.layout-2col-left .left-cards-col {
   flex: 1 1 0% !important;
 }
 
-/* Keep only JP/EN and Settings visible when window is minimized horizontally or vertically */
+/* Ensure header buttons wrap into multiple rows at narrow/short sizes without hiding controls */
 @media (max-width: 620px), (max-height: 240px) {
   header {
     padding: 4px 8px !important;
     min-height: 32px !important;
-    justify-content: flex-end !important;
-  }
-  #header-logged-group {
-    display: none !important;
+    height: auto !important;
+    flex-wrap: wrap !important;
   }
   .header-actions {
     width: 100%;
     justify-content: flex-end;
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
-  }
-  .header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open) {
-    display: none !important;
-  }
-  .header-actions #btn-header-ui-reset,
-  .header-actions .lang-switch-group,
-  .header-actions #btn-settings-open {
-    display: inline-flex !important;
-    flex-shrink: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 4px 6px !important;
   }
 }

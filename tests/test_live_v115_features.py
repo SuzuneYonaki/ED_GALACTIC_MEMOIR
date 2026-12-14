@@ -84,10 +84,15 @@ def test_header_scanned_count_badge_next_to_system_name():
     assert "header-body-count-badge" in sys_js
 
 
-def test_minimized_header_shows_only_lang_and_settings():
+def test_minimized_header_wraps_and_overlay_prioritizes_view_or_bio():
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "@media (max-width: 620px), (max-height: 240px)" in css
-    assert ".header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open)" in css
+    assert "flex-wrap: wrap !important;" in css
+    assert "body.live-overlay-active.live-view-is-open #center-header-collapsible" in css
+    assert "body.live-overlay-active:not(.live-view-is-open) .system-title-row" in css
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "live-view-is-open" in js
 
 
 def test_settings_modal_has_ui_elements_reset():

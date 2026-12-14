@@ -1223,9 +1223,11 @@ function renderCurrentView() {
   if (!state.currentView || (state.appMode === 'live' && state.currentView === 'sysmap')) {
     container.innerHTML = '';
     container.classList.add('is-view-closed');
+    if (document.body) document.body.classList.remove('live-view-is-open');
     return;
   }
   container.classList.remove('is-view-closed');
+  if (document.body) document.body.classList.add('live-view-is-open');
   container.innerHTML = '';
 
   if (state.currentView === 'biolog') {
