@@ -63,4 +63,11 @@ def test_webview_capture_flags_patch_edge_creation_properties():
     assert "props.AdditionalBrowserArguments = merged" in run_py
 
 
+def test_overlay_enforces_hwnd_topmost():
+    mod = Path("app/services/win_tray_overlay.py").read_text(encoding="utf-8")
+    assert "HWND_TOPMOST = -1" in mod
+    assert "user32.SetWindowPos(hwnd, HWND_TOPMOST" in mod
+
+
+
 

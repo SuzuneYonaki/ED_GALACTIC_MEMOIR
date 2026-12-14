@@ -12,11 +12,14 @@ if os.name == "nt":
     user32 = ctypes.windll.user32
     GWL_EXSTYLE = -20
     WS_EX_TRANSPARENT = 0x00000020
+    HWND_TOPMOST = -1
+    HWND_NOTOPMOST = -2
     SWP_NOSIZE = 0x0001
     SWP_NOMOVE = 0x0002
     SWP_NOZORDER = 0x0004
     SWP_NOACTIVATE = 0x0010
     SWP_FRAMECHANGED = 0x0020
+    SWP_SHOWWINDOW = 0x0040
 
 
 def _run_on_ui_thread(win, fn: Callable[[], None]):
@@ -69,7 +72,14 @@ class WindowStyleController:
             form = getattr(self._win, "native", None)
             if form is None:
                 return
-            form.TopMost = bool(self.is_pinned or self.is_overlay)
+            top_flag = bool(self.is_pinned or self.is_overlay)
+            form.TopMost = top_flag
+            try:
+                hwnd = int(form.Handle.ToInt64())
+                z_after = HWND_TOPMOST if top_flag else HWND_NOTOPMOST
+                user32.SetWindowPos(hwnd, z_after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+            except Exception:
+                pass
             self._log(f"[WindowStyle] TopMost={form.TopMost}")
 
         _run_on_ui_thread(self._win, _apply)
@@ -92,6 +102,8 @@ class WindowStyleController:
                     return
 
                 if self.is_overlay:
+                    if form.WindowState == WinForms.FormWindowState.Minimized:
+                        form.WindowState = WinForms.FormWindowState.Normal
                     form.ShowInTaskbar = False
                     form.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
                     form.Opacity = max(0.35, min(1.0, float(alpha) / 255.0))
@@ -99,7 +111,7 @@ class WindowStyleController:
                     hwnd = int(form.Handle.ToInt64())
                     cur_ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
                     user32.SetWindowLongW(hwnd, GWL_EXSTYLE, cur_ex | WS_EX_TRANSPARENT)
-                    user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
+                    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW)
                     self._log(f"[WindowStyle] Overlay ON applied (opacity={form.Opacity:.2f}, hwnd={hwnd})")
                 else:
                     hwnd = int(form.Handle.ToInt64())
@@ -109,7 +121,8 @@ class WindowStyleController:
                     form.Opacity = 1.0
                     form.ShowInTaskbar = True
                     form.TopMost = bool(self.is_pinned)
-                    user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED)
+                    z_after = HWND_TOPMOST if self.is_pinned else HWND_NOTOPMOST
+                    user32.SetWindowPos(hwnd, z_after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED)
                     self._log(f"[WindowStyle] Overlay OFF applied (hwnd={hwnd})")
             except Exception as exc:
                 self._log(f"[WindowStyle Error] {exc!r}")
