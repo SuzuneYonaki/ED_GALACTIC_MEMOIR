@@ -305,7 +305,14 @@ class JournalParser:
 
         if eval_res.get("is_high_value"):
             self._announced_high_bio_bodies.add(alert_key)
-            formatted_payout = f"{(eval_res.get('total_estimated_bonus', 0) / 1_000_000):.1f}M"
+            base_m = f"{(eval_res.get('total_estimated_base', 0) / 1_000_000):.1f}M"
+            bonus_m = f"{(eval_res.get('total_estimated_bonus', 0) / 1_000_000):.1f}M"
+            lang_check = get_app_language()
+            formatted_payout = (
+                f"base {base_m}, first discovery {bonus_m}"
+                if lang_check == "en"
+                else f"基本額{base_m}、初回ボーナス{bonus_m}"
+            )
 
             sys_name = self.current_star_system or ""
             if not sys_name and sys_addr:

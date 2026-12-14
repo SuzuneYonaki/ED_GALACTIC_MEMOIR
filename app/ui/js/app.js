@@ -2734,6 +2734,103 @@ function initPaneManager() {
   setupResizer(resizerLeft, leftPane, false);
   setupResizer(resizerRight, rightPane, true);
 
+  // --- LIVE Mode Vertical Splitter between View controls bar and #map-content ---
+  function initCenterVerticalSplitter() {
+    const splitter = document.getElementById('center-view-splitter');
+    const headerBox = document.getElementById('center-header-collapsible');
+    const centerPane = document.querySelector('.center-pane');
+    const controlsBar = document.querySelector('.map-view-controls');
+    if (!splitter || !headerBox || !centerPane || !controlsBar) return;
+
+    const STORAGE_KEY = 'gm_live_center_header_height';
+
+    const getMaxHeaderHeight = () => {
+      const paneH = centerPane.getBoundingClientRect().height;
+      const controlsH = controlsBar.offsetHeight || 0;
+      const splitterH = splitter.offsetHeight || 6;
+      return Math.max(0, Math.floor(paneH - controlsH - splitterH));
+    };
+
+    const applySavedHeight = () => {
+      if (state.appMode !== 'live') {
+        headerBox.style.height = '';
+        return;
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null && saved !== '') {
+          const parsed = Number(saved);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            const maxH = getMaxHeaderHeight();
+            const clamped = maxH > 0 ? Math.min(parsed, maxH) : parsed;
+            headerBox.style.height = `${Math.round(clamped)}px`;
+          }
+        }
+      } catch (e) {}
+    };
+
+    applySavedHeight();
+
+    splitter.addEventListener('mousedown', (e) => {
+      if (state.appMode !== 'live') return;
+      e.preventDefault();
+      const startY = e.clientY;
+      const startH = headerBox.getBoundingClientRect().height;
+
+      splitter.classList.add('dragging');
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'ns-resize';
+
+      const onMouseMove = (ev) => {
+        const maxH = getMaxHeaderHeight();
+        const nextH = Math.round(Math.max(0, Math.min(maxH, startH + (ev.clientY - startY))));
+        headerBox.style.height = `${nextH}px`;
+      };
+
+      const onMouseUp = () => {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        splitter.classList.remove('dragging');
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+
+        const currentH = Math.round(headerBox.getBoundingClientRect().height);
+        try {
+          localStorage.setItem(STORAGE_KEY, String(currentH));
+        } catch (err) {}
+      };
+
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+
+    splitter.addEventListener('dblclick', () => {
+      if (state.appMode !== 'live') return;
+      headerBox.style.height = '';
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.appMode !== 'live') {
+        headerBox.style.height = '';
+        return;
+      }
+      if (headerBox.style.height) {
+        const currentH = parseFloat(headerBox.style.height);
+        const maxH = getMaxHeaderHeight();
+        if (Number.isFinite(currentH) && currentH > maxH) {
+          headerBox.style.height = `${maxH}px`;
+        }
+      }
+    });
+
+    window.syncCenterVerticalSplitter = applySavedHeight;
+  }
+
+  initCenterVerticalSplitter();
+
   // Expose global methods
   window.toggleLeftPane = toggleLeft;
   window.toggleRightPane = toggleRight;
@@ -2762,6 +2859,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeaderStatsCollapse();
   if (typeof initHeaderDisplaySettingsUI === 'function') {
     initHeaderDisplaySettingsUI();
+  }
+  if (typeof initWindowControlsUI === 'function') {
+    initWindowControlsUI();
   }
 
   // Header jump distance click: cycle unit mode (ly -> kly -> Mly -> Gly)
@@ -4566,36 +4666,52 @@ async function initAppMode() {
   function updateSwitchButtonUI(mode) {
     const isLiveApp = (mode === 'live');
     document.body.classList.toggle('mode-live', isLiveApp);
+    if (typeof window.syncCenterVerticalSplitter === 'function') {
+      window.syncCenterVerticalSplitter();
+    }
     if (!btn) return;
     if (isLiveApp) {
       if (iconEl) iconEl.textContent = '🔭';
       if (textEl) {
         textEl.setAttribute('data-i18n', 'btn_switch_to_explorer');
-        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_explorer') : null) || '探索モードへ切替';
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_explorer') : null) || '旅のしおりへ切替';
       }
       btn.setAttribute('data-i18n-title', 'tip_switch_to_explorer');
-      btn.title = (typeof t === 'function' ? t('tip_switch_to_explorer') : null) || '探索・分析フル機能アプリへ切り替えます';
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_explorer') : null) || '通常版「旅のしおり」（全機能・分析用）へ切り替えます';
     } else {
       if (iconEl) iconEl.textContent = '📡';
       if (textEl) {
         textEl.setAttribute('data-i18n', 'btn_switch_to_live');
-        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_live') : null) || 'Live伴走へ切替';
+        textEl.textContent = (typeof t === 'function' ? t('btn_switch_to_live') : null) || 'LIVEへ切替';
       }
       btn.setAttribute('data-i18n-title', 'tip_switch_to_live');
-      btn.title = (typeof t === 'function' ? t('tip_switch_to_live') : null) || 'Live伴走専用アプリへ切り替えます';
+      btn.title = (typeof t === 'function' ? t('tip_switch_to_live') : null) || 'LIVE専用アプリへ切り替えます';
     }
   }
 
+  let canSwitchAppMode = true;
+  let missingTargetExe = '';
   try {
     const res = await fetch('/api/app_mode');
     if (res.ok) {
       const data = await res.json();
       state.appMode = data.mode === 'live' ? 'live' : 'explorer';
+      canSwitchAppMode = (data.can_switch !== false);
+      missingTargetExe = data.target_exe || '';
     }
   } catch (e) {
     state.appMode = 'explorer';
   }
   updateSwitchButtonUI(state.appMode);
+  if (btn && !canSwitchAppMode) {
+    btn.disabled = true;
+    btn.style.opacity = '0.45';
+    btn.style.cursor = 'not-allowed';
+    const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+    btn.title = lang === 'en'
+      ? `Cannot switch: ${missingTargetExe || 'target executable'} not found in the same folder.`
+      : `同じフォルダに ${missingTargetExe || '切り替え先EXE'} が見つからないため切り替えできません。`;
+  }
   if (state.appMode === 'live') {
     if (state.currentView === 'sysmap') {
       switchCenterPaneView(null, { forceClose: true });
@@ -4755,8 +4871,8 @@ const ttsState = {
   enabled: false,
   highBioEnabled: false,
   highBioMode: 'both', // 'both' | 'tts' | 'buzzer'
-  highBioThreshold: 40000000,
-  highBioThresholdType: 'bonus',
+  highBioThreshold: 8000000,
+  highBioThresholdType: 'base',
   highBioText: '{body}、高額生物反応です。見込額{value}クレジット。',
   gggEnabled: true, // GGGは極めて希少なためデフォルト有効
   gggConfirmedEnabled: true,
@@ -4938,8 +5054,12 @@ function checkAndAnnounceHighBioBody(sysData, bodyData) {
   if (compareVal >= threshold) {
     announcedHighBioBodies.add(alertKey);
 
-    const formattedPayout = (totalEstimatedBio / 1000000).toFixed(1) + 'M';
     const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
+    const baseM = (totalBaseBio / 1000000).toFixed(1) + 'M';
+    const bonusM = (totalEstimatedBio / 1000000).toFixed(1) + 'M';
+    const formattedPayout = isEn
+      ? `base ${baseM}, first discovery ${bonusM}`
+      : `基本額${baseM}、初回ボーナス${bonusM}`;
     const defaultJaTpls = [
       '{body}、高額生物反応です。見込額{value}クレジット。',
       '{body}、生体シグナル{bio_count}件。推定額{value}クレジットです。'
@@ -5487,6 +5607,7 @@ async function initSettingsModal() {
     // Initial apply
     const curSize = getCurrentFontSize();
     setFontSize(curSize);
+    window.setBaseFontSize = setFontSize;
 
     if (inputSize) {
       inputSize.addEventListener('change', (e) => {
@@ -5516,6 +5637,206 @@ async function initSettingsModal() {
     if (btnReset) {
       btnReset.addEventListener('click', () => {
         setFontSize(18);
+      });
+    }
+
+    window.resetAllUIElements = function resetAllUIElements() {
+      const uiKeys = [
+        'ed_left_pane_width',
+        'ed_right_pane_width',
+        'ed_left_pane_collapsed',
+        'ed_right_pane_collapsed',
+        'ed_left_controls_collapsed',
+        'ed_right_pane_is_floating',
+        'ed_right_pane_floating_pos',
+        'gm_live_center_header_height',
+        'ed_header_stats_collapsed',
+        'ed_collapsed_groups',
+        'ed_inspector_notes_collapsed',
+        'ed_ui_layout',
+        'app_base_font_size',
+        'ed_theme',
+        'ed_header_display_prefs',
+        'ed_live_compact_mode',
+        'ed_live_compact_auto_panes',
+        'ed_jump_unit_mode',
+        'ed_value_unit_mode',
+      ];
+      uiKeys.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+
+      if (typeof window.setBaseFontSize === 'function') {
+        window.setBaseFontSize(18);
+      } else {
+        document.documentElement.style.fontSize = '18px';
+      }
+
+      const headerBox = document.getElementById('center-header-collapsible');
+      if (headerBox) headerBox.style.height = '';
+
+      const leftPane = document.getElementById('left-pane');
+      const rightPane = document.getElementById('right-pane');
+      const leftControlsCol = document.getElementById('left-controls-col');
+      if (leftPane) leftPane.style.width = '';
+      if (rightPane) {
+        rightPane.style.width = '';
+        rightPane.classList.remove('floating-mode');
+        rightPane.style.left = '';
+        rightPane.style.top = '';
+        rightPane.style.height = '';
+      }
+      if (leftControlsCol) leftControlsCol.classList.remove('collapsed');
+
+      const isLive = state.appMode === 'live';
+      if (typeof window.toggleLeftPane === 'function') window.toggleLeftPane(isLive);
+      if (typeof window.toggleRightPane === 'function') window.toggleRightPane(isLive);
+
+      if (typeof window.applyHeaderDisplayPrefs === 'function') {
+        const defPrefs = {
+          showRegion: true,
+          showDistances: true,
+          showEdsmBadge: true,
+          showCoords: true,
+          showCopyBtn: true,
+          showScanPayouts: true,
+          showBioPayouts: true,
+        };
+        document.querySelectorAll('.hdr-pref-cb').forEach((cb) => {
+          cb.checked = true;
+        });
+        window.applyHeaderDisplayPrefs(defPrefs);
+      }
+
+      const cbCompact = document.getElementById('cb-live-compact-mode');
+      const cbCompactPanes = document.getElementById('cb-live-compact-auto-panes');
+      if (cbCompact) cbCompact.checked = false;
+      if (cbCompactPanes) cbCompactPanes.checked = true;
+      document.body.classList.remove('live-compact-active');
+
+      document.body.removeAttribute('data-theme');
+      document.querySelectorAll('.theme-card-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.theme === 'default');
+      });
+
+      try {
+        const targetSize = isLive ? { width: 1024, height: 640 } : { width: 1380, height: 840 };
+        fetch('/api/window/resize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(targetSize),
+        }).catch(() => {});
+      } catch (e) {}
+
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    function showUiResetConfirmModal(message, onConfirm) {
+      const existing = document.getElementById('ui-reset-confirm-overlay');
+      if (existing) existing.remove();
+
+      const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+      const overlay = document.createElement('div');
+      overlay.id = 'ui-reset-confirm-overlay';
+      overlay.style.cssText = 'position: fixed; inset: 0; background: rgba(5, 8, 14, 0.82); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 8px;';
+
+      const card = document.createElement('div');
+      card.style.cssText = 'background: #111827; border: 1px solid rgba(239, 68, 68, 0.65); border-radius: 6px; padding: 10px 14px; max-width: 420px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 8px;';
+
+      const textEl = document.createElement('div');
+      textEl.style.cssText = 'font-size: 0.78rem; color: #f1f5f9; line-height: 1.4;';
+      textEl.textContent = message;
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display: flex; justify-content: flex-end; gap: 8px;';
+
+      const btnCancel = document.createElement('button');
+      btnCancel.type = 'button';
+      btnCancel.className = 'view-btn';
+      btnCancel.style.cssText = 'padding: 4px 12px; font-size: 0.75rem;';
+      btnCancel.textContent = lang === 'en' ? 'Cancel' : 'キャンセル';
+      btnCancel.addEventListener('click', () => overlay.remove());
+
+      const btnOk = document.createElement('button');
+      btnOk.type = 'button';
+      btnOk.className = 'view-btn';
+      btnOk.style.cssText = 'padding: 4px 12px; font-size: 0.75rem; background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; font-weight: bold;';
+      btnOk.textContent = lang === 'en' ? 'Reset UI' : 'リセット実行';
+      btnOk.addEventListener('click', () => {
+        overlay.remove();
+        onConfirm();
+      });
+
+      btnRow.appendChild(btnCancel);
+      btnRow.appendChild(btnOk);
+      card.appendChild(textEl);
+      card.appendChild(btnRow);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+    }
+
+    const btnResetUiElements = document.getElementById('btn-reset-ui-elements');
+    if (btnResetUiElements) {
+      btnResetUiElements.addEventListener('click', () => {
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        const msg = lang === 'en'
+          ? 'Reset all UI elements to defaults?'
+          : 'UIエレメントを初期状態に戻しますか？';
+        showUiResetConfirmModal(msg, () => {
+          window.resetAllUIElements();
+          const statusEl = document.getElementById('status-reset-ui-elements');
+          if (statusEl) {
+            statusEl.textContent = lang === 'en' ? 'UI elements have been reset to defaults.' : 'UIエレメントを初期状態に戻しました。';
+            statusEl.style.display = 'block';
+            setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+          }
+        });
+      });
+    }
+
+    const btnHeaderUiReset = document.getElementById('btn-header-ui-reset');
+    if (btnHeaderUiReset) {
+      let uiResetArmed = false;
+      let uiResetArmTimer = null;
+
+      const disarmHeaderUiReset = () => {
+        uiResetArmed = false;
+        if (uiResetArmTimer) {
+          clearTimeout(uiResetArmTimer);
+          uiResetArmTimer = null;
+        }
+        const labelEl = document.getElementById('header-ui-reset-label');
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        if (labelEl) labelEl.textContent = lang === 'en' ? 'Reset UI' : 'UIリセット';
+        btnHeaderUiReset.style.background = 'rgba(239, 68, 68, 0.1)';
+        btnHeaderUiReset.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+        btnHeaderUiReset.style.color = '#fca5a5';
+      };
+
+      btnHeaderUiReset.addEventListener('click', () => {
+        const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'ja';
+        const labelEl = document.getElementById('header-ui-reset-label');
+
+        if (!uiResetArmed) {
+          uiResetArmed = true;
+          if (labelEl) labelEl.textContent = lang === 'en' ? 'Confirm?' : '再クリックで実行';
+          btnHeaderUiReset.style.background = 'rgba(239, 68, 68, 0.35)';
+          btnHeaderUiReset.style.borderColor = '#ef4444';
+          btnHeaderUiReset.style.color = '#ffffff';
+          if (uiResetArmTimer) clearTimeout(uiResetArmTimer);
+          uiResetArmTimer = setTimeout(disarmHeaderUiReset, 4000);
+          return;
+        }
+
+        disarmHeaderUiReset();
+        const confirmMsg = lang === 'en'
+          ? 'Reset all UI elements to defaults?'
+          : 'UIエレメントを初期状態にリセットしますか？';
+        showUiResetConfirmModal(confirmMsg, () => {
+          if (typeof window.resetAllUIElements === 'function') {
+            window.resetAllUIElements();
+          }
+        });
       });
     }
 
@@ -5891,6 +6212,10 @@ async function initSettingsModal() {
       const res = await fetch('/api/addons');
       const json = await res.json();
       addons = json.data ?? [];
+      if (state.appMode === 'live') {
+        const liveHiddenAddons = new Set(['rarity_scorer', 'export_share']);
+        addons = addons.filter((a) => !liveHiddenAddons.has(a?.id));
+      }
     } catch (e) {
       addonToggleList.innerHTML = `<div style="color: #f87171; font-size: 0.8rem;">${(typeof t === 'function' ? t('addons_load_failed') : null) || 'アドオン一覧の取得に失敗しました。'}</div>`;
       return;
@@ -6093,7 +6418,12 @@ async function initSettingsModal() {
     if (enabledToggle) enabledToggle.checked = Boolean(ttsState.enabled);
     if (highBioToggle) highBioToggle.checked = Boolean(ttsState.highBioEnabled);
     if (highBioModeSelect) highBioModeSelect.value = ttsState.highBioMode || 'both';
-    if (highBioThresholdSelect) highBioThresholdSelect.value = String(ttsState.highBioThreshold ?? 40000000);
+    if (highBioThresholdSelect) {
+      const rawThresh = Number(ttsState.highBioThreshold ?? 8000000);
+      const isBonusLegacy = (ttsState.highBioThresholdType === 'bonus') && rawThresh >= 20000000;
+      const baseDisplay = isBonusLegacy ? Math.round(rawThresh / 5) : rawThresh;
+      highBioThresholdSelect.value = String(baseDisplay);
+    }
     const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
     const defaultBioTpl = isEn
       ? '{body}, {bio_count} biological signals detected. Estimated value {value} credits.'
@@ -6168,8 +6498,9 @@ async function initSettingsModal() {
       if (highBioToggle) ttsState.highBioEnabled = highBioToggle.checked;
       if (highBioModeSelect) ttsState.highBioMode = highBioModeSelect.value;
       if (highBioThresholdSelect) {
-        ttsState.highBioThreshold = parseInt(highBioThresholdSelect.value, 10) || 40000000;
-        ttsState.highBioThresholdType = (ttsState.highBioThreshold < 20000000) ? 'base' : 'bonus';
+        const parsedVal = parseInt(highBioThresholdSelect.value, 10);
+        ttsState.highBioThreshold = Number.isFinite(parsedVal) && parsedVal >= 0 ? parsedVal : 8000000;
+        ttsState.highBioThresholdType = 'base';
       }
       if (highBioTextInput) ttsState.highBioText = highBioTextInput.value || '{body}、高額生物反応です。見込額{value}クレジット。';
       if (gggToggle) ttsState.gggEnabled = gggToggle.checked;
@@ -6189,6 +6520,14 @@ async function initSettingsModal() {
 
       await saveTTSSettings();
       updateTTSHeaderIcon();
+      const selCloseApply = document.getElementById('setting-live-close-behavior');
+      if (selCloseApply) {
+        const closeVal = selCloseApply.value === 'tray' ? 'tray' : 'exit';
+        try { localStorage.setItem('ed_live_close_behavior', closeVal); } catch (e) {}
+        if (typeof sendWindowControl === 'function') {
+          sendWindowControl('/api/window/close_behavior', 'set_close_behavior', { behavior: closeVal }, [closeVal]);
+        }
+      }
       if (state.selectedSystem && typeof renderSystemHeader === 'function') {
         renderSystemHeader();
         if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
@@ -7209,7 +7548,10 @@ function initGalacticExtremes() {
           const tipSysAttr = escapeHtml((typeof t === 'function' && t('tip_show_extreme_system', { sys: rawSysName })) || (rawSysName + ' を表示'));
           const distSol = Number(item.distance_sol).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
           const dateStr = item.last_visited ? item.last_visited.replace('T', ' ').substring(0, 16) : '--';
-          const visitText = `${item.visit_count || 1}回`;
+          const vCnt = item.visit_count || 1;
+          const visitText = (typeof t === 'function' ? t('extreme_visits_fmt', { count: vCnt }) : null) || `${vCnt}回`;
+          const solDistLabel = (typeof t === 'function' ? t('extreme_sol_dist') : null) || 'Sol 距離:';
+          const lastVisitedLabel = (typeof t === 'function' ? t('extreme_last_visited') : null) || '最終訪問:';
           html += `
             <div class="extreme-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid ${d.border}; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: all 0.2s ease; position: relative;" data-sys-addr="${item.system_address}" title="${tipSysAttr}">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
@@ -7227,11 +7569,11 @@ function initGalacticExtremes() {
                   <span style="font-family: monospace;">${item.x} / ${item.y} / ${item.z}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #94a3b8;">Sol 距離:</span>
+                  <span style="color: #94a3b8;">${solDistLabel}</span>
                   <span style="color: var(--ed-cyan); font-weight: bold;">${distSol} ly</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #94a3b8;">最終訪問:</span>
+                  <span style="color: #94a3b8;">${lastVisitedLabel}</span>
                   <span>${dateStr} (${visitText})</span>
                 </div>
               </div>
@@ -7324,10 +7666,11 @@ function syncLiveWindowHeight() {
     const headerEl = document.querySelector('header');
     const sysHeaderEl = document.querySelector('.system-header-bar');
     const stripEl = document.getElementById('live-compact-hud-strip');
+    const dssRouteEl = document.getElementById('dss-route-strip');
     const viewCtrlEl = document.querySelector('.map-view-controls');
 
     let contentH = 0;
-    [headerEl, sysHeaderEl, stripEl, viewCtrlEl].forEach((el) => {
+    [headerEl, sysHeaderEl, stripEl, dssRouteEl, viewCtrlEl].forEach((el) => {
       if (el && el.offsetHeight > 0) {
         contentH += el.getBoundingClientRect().height;
       }
@@ -7369,6 +7712,7 @@ function scheduleLiveWindowFit(delayMs = 80) {
 if (typeof window !== 'undefined') {
   window.addEventListener('pywebviewready', () => {
     scheduleLiveWindowFit(120);
+    if (typeof syncWindowPrefsFromBackend === 'function') syncWindowPrefsFromBackend();
   });
 }
 
@@ -7421,6 +7765,140 @@ function initHeaderDisplaySettingsUI() {
       applyHeaderDisplayPrefs(current);
     });
   });
+}
+
+function setLiveOverlayUI(enabled) {
+  const flag = Boolean(enabled);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('live-overlay-active', flag);
+  }
+  const btnOverlay = document.getElementById('btn-live-overlay');
+  if (btnOverlay) btnOverlay.classList.toggle('active', flag);
+  if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit(80);
+}
+if (typeof window !== 'undefined') window.setLiveOverlayUI = setLiveOverlayUI;
+
+async function syncWindowPrefsFromBackend() {
+  try {
+    let prefs = null;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.get_window_prefs === 'function') {
+      prefs = await api.get_window_prefs();
+    } else {
+      const res = await fetch('/api/window/prefs');
+      if (res.ok) prefs = await res.json();
+    }
+    if (prefs) {
+      const selClose = document.getElementById('setting-live-close-behavior');
+      if (selClose && prefs.close_behavior) {
+        selClose.value = prefs.close_behavior;
+      }
+      const btnPin = document.getElementById('btn-pin-top');
+      if (btnPin && typeof prefs.pinned === 'boolean') {
+        btnPin.classList.toggle('active', prefs.pinned);
+      }
+      if (typeof prefs.overlay === 'boolean') {
+        setLiveOverlayUI(prefs.overlay);
+      }
+    }
+  } catch (e) {}
+}
+
+function sendWindowControl(endpoint, pyMethodName, payload, pyArgs) {
+  fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api[pyMethodName] === 'function') {
+      try { api[pyMethodName](...pyArgs); } catch (e) {}
+    }
+  });
+}
+
+function initWindowControlsUI() {
+  const btnPin = document.getElementById('btn-pin-top');
+  if (btnPin && !btnPin.dataset.bound) {
+    btnPin.dataset.bound = '1';
+    btnPin.addEventListener('click', () => {
+      const next = !btnPin.classList.contains('active');
+      btnPin.classList.toggle('active', next);
+      sendWindowControl('/api/window/pin', 'set_always_on_top', { enabled: next }, [next]);
+    });
+  }
+
+  const btnOverlay = document.getElementById('btn-live-overlay');
+  if (btnOverlay && !btnOverlay.dataset.bound) {
+    btnOverlay.dataset.bound = '1';
+    btnOverlay.addEventListener('click', () => {
+      if (state.appMode !== 'live') return;
+      const next = !document.body.classList.contains('live-overlay-active');
+      setLiveOverlayUI(next);
+      sendWindowControl('/api/window/overlay', 'set_overlay_mode', { enabled: next, alpha: 205 }, [next, 205]);
+    });
+  }
+
+  const cbSettingOverlay = document.getElementById('cb-setting-live-overlay');
+  if (cbSettingOverlay && !cbSettingOverlay.dataset.bound) {
+    cbSettingOverlay.dataset.bound = '1';
+    let savedOverlayEnabled = false;
+    try {
+      savedOverlayEnabled = localStorage.getItem('ed_live_overlay_enabled') === 'true';
+    } catch (e) {}
+    cbSettingOverlay.checked = savedOverlayEnabled;
+    document.body.classList.toggle('live-overlay-btn-enabled', savedOverlayEnabled);
+
+    cbSettingOverlay.addEventListener('change', () => {
+      if (state.appMode !== 'live') {
+        cbSettingOverlay.checked = false;
+        document.body.classList.remove('live-overlay-btn-enabled');
+        return;
+      }
+      const next = Boolean(cbSettingOverlay.checked);
+      try { localStorage.setItem('ed_live_overlay_enabled', next ? 'true' : 'false'); } catch (e) {}
+      document.body.classList.toggle('live-overlay-btn-enabled', next);
+      if (next) {
+        const settingsModal = document.getElementById('settings-modal');
+        if (settingsModal) settingsModal.style.display = 'none';
+      }
+      setLiveOverlayUI(next);
+      sendWindowControl('/api/window/overlay', 'set_overlay_mode', { enabled: next, alpha: 205 }, [next, 205]);
+    });
+  }
+
+  const selClose = document.getElementById('setting-live-close-behavior');
+  if (selClose && !selClose.dataset.bound) {
+    selClose.dataset.bound = '1';
+    try {
+      const saved = localStorage.getItem('ed_live_close_behavior');
+      if (saved === 'tray' || saved === 'exit') selClose.value = saved;
+    } catch (e) {}
+    selClose.addEventListener('change', () => {
+      const val = selClose.value === 'tray' ? 'tray' : 'exit';
+      try { localStorage.setItem('ed_live_close_behavior', val); } catch (e) {}
+      sendWindowControl('/api/window/close_behavior', 'set_close_behavior', { behavior: val }, [val]);
+    });
+  }
+
+  const dssThreshInput = document.getElementById('setting-dss-route-threshold');
+  if (dssThreshInput && !dssThreshInput.dataset.bound) {
+    dssThreshInput.dataset.bound = '1';
+    try {
+      const savedThresh = localStorage.getItem('ed_dss_route_threshold');
+      if (savedThresh !== null && savedThresh !== '') dssThreshInput.value = savedThresh;
+    } catch (e) {}
+    dssThreshInput.addEventListener('change', () => {
+      const val = Math.max(0, parseInt(dssThreshInput.value, 10) || 2000000);
+      dssThreshInput.value = String(val);
+      try { localStorage.setItem('ed_dss_route_threshold', String(val)); } catch (e) {}
+      if (state.dssRouteCache) state.dssRouteCache = {};
+      if (state.selectedSystem && typeof renderSystemHeader === 'function') {
+        renderSystemHeader();
+        if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit();
+      }
+    });
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

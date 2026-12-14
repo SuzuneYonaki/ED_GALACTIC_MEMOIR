@@ -52,3 +52,88 @@ def test_header_display_customization_settings_and_css():
 
     sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
     assert "Number(activeTts.highBioThreshold)" in sys_js
+
+
+def test_live_hides_rarity_and_export_addons():
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "const liveHiddenAddons = new Set(['rarity_scorer', 'export_share']);" in js
+    assert "if (state.appMode === 'live')" in js
+
+
+def test_live_center_vertical_splitter():
+    html = Path("app/ui/components/center_pane.html").read_text(encoding="utf-8")
+    assert 'id="center-header-collapsible"' in html
+    assert 'id="center-view-splitter"' in html
+
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert ".center-header-collapsible" in css
+    assert "body.mode-live .center-view-splitter" in css
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "function initCenterVerticalSplitter()" in js
+    assert "gm_live_center_header_height" in js
+
+
+def test_header_scanned_count_badge_next_to_system_name():
+    html = Path("app/ui/components/center_pane.html").read_text(encoding="utf-8")
+    sys_name_idx = html.index('id="current-system-name"')
+    badge_idx = html.index('id="header-body-count-badge"')
+    assert sys_name_idx < badge_idx
+
+    sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "header-body-count-badge" in sys_js
+
+
+def test_minimized_header_shows_only_lang_and_settings():
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "@media (max-width: 620px), (max-height: 240px)" in css
+    assert ".header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open)" in css
+
+
+def test_settings_modal_has_ui_elements_reset():
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="btn-reset-ui-elements"' in modals
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "window.resetAllUIElements" in js
+    assert "gm_live_center_header_height" in js
+
+
+def test_header_ui_reset_button_left_of_lang_switch():
+    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
+    reset_idx = header.index('id="btn-header-ui-reset"')
+    lang_idx = header.index('class="lang-switch-group"')
+    assert reset_idx < lang_idx
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "btn-header-ui-reset" in js
+    assert "uiResetArmed" in js
+    assert "ui-reset-confirm-overlay" in js
+
+
+def test_high_value_bio_requires_actual_bio_signals():
+    sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
+    assert "const actualBioSignals = Number(b.bio_signals || 0);" in sys_js
+    assert "if (actualBioSignals <= 0) return;" in sys_js
+
+
+def test_live_and_settings_i18n_keys_present():
+    i18n_js = Path("app/ui/js/i18n.js").read_text(encoding="utf-8")
+    for key in (
+        "btn_pin_top",
+        "btn_live_overlay",
+        "bio_high_value_short",
+        "dss_route_label",
+        "settings_hdr_display_title",
+        "settings_live_close_title",
+        "settings_dss_thresh_title",
+    ):
+        assert f"{key}:" in i18n_js
+
+
+
+
+
+
+
+

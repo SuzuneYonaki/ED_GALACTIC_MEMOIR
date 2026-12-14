@@ -15,7 +15,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = io.StringIO()
 
-from app.config import HOST, PORT, APP_MODE, BASE_DIR, DATA_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
+from app.config import HOST, PORT, APP_MODE, BASE_DIR, DATA_DIR, RESOURCE_DIR, WEBVIEW_CACHE_DIR, APP_VERSION
 from app.db.database import checkpoint_wal, init_db
 from app.server.api import app
 
@@ -179,35 +179,57 @@ def wait_for_server(url, timeout=12.0):
 
 def setup_webview_capture_flags(stream_mode=False):
     """Configures Chromium/WebView2 flags for OBS Studio and Window Capture compatibility.
-    
-    - CalculateNativeWinOcclusion & disable-backgrounding-occluded-windows:
-      Always disabled to ensure uninterrupted background rendering when the app is placed
-      behind Elite Dangerous or other full-screen windows, preventing video stream freeze.
+
+    - ElasticOverscroll,CalculateNativeWinOcclusion & disable-backgrounding-occluded-windows:
+      Combined into a single --disable-features flag so Chromium does not overwrite one with another.
     - disable-gpu & disable-gpu-compositing:
       Optional stream compatibility mode for multi-GPU setups or BitBlt capture mode
       to prevent black screen issues.
     """
     flags = [
-        "--disable-features=CalculateNativeWinOcclusion",
+        "--disable-features=ElasticOverscroll,CalculateNativeWinOcclusion",
         "--disable-backgrounding-occluded-windows",
     ]
     if stream_mode:
         flags.extend([
             "--disable-gpu",
             "--disable-gpu-compositing",
+            "--disable-gpu-sandbox",
         ])
-    
+
     new_args_str = " ".join(flags)
-    existing_args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
-    if existing_args:
-        merged = existing_args
-        for f in flags:
-            if f not in merged:
-                merged += f" {f}"
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = merged.strip()
-    else:
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = new_args_str
-    log_msg(f"[WebView2 Capture Flags] {os.environ.get('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS')}")
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = new_args_str
+    log_msg(f"[WebView2 Capture Flags] {new_args_str}")
+
+    if os.name == "nt":
+        try:
+            import webview.platforms.edgechromium as ec
+            orig_webview2 = ec.WebView2
+            if not getattr(orig_webview2, "_gm_capture_patched", False):
+                class _CaptureWebView2(orig_webview2):
+                    _gm_capture_patched = True
+
+                    def EnsureCoreWebView2Async(self, env=None):
+                        try:
+                            props = getattr(self, "CreationProperties", None)
+                            if props is not None:
+                                existing = str(getattr(props, "AdditionalBrowserArguments", "") or "")
+                                extra_parts = []
+                                for tok in existing.split():
+                                    if tok.startswith("--disable-features="):
+                                        continue
+                                    if tok not in flags:
+                                        extra_parts.append(tok)
+                                merged = " ".join(flags + extra_parts).strip()
+                                props.AdditionalBrowserArguments = merged
+                                log_msg(f"[WebView2 CreationProperties] {merged}")
+                        except Exception as exc:
+                            log_msg(f"[WebView2 CreationProperties Error] {exc!r}")
+                        return super().EnsureCoreWebView2Async(env)
+
+                ec.WebView2 = _CaptureWebView2
+        except Exception as exc:
+            log_msg(f"[WebView2 Patch Warning] {exc!r}")
 
 def main():
     log_msg(f"=== Starting ED Journal Analyzer (PID {os.getpid()}) ===")
@@ -270,12 +292,111 @@ def main():
         # Create Desktop Window with pywebview using dedicated cache directory
         # Keep window reference outside _WindowApi so pywebview never reflects
         # window.native (WinForms/WebView2 COM) into JS.
+        from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon
+        from app.server.api import WINDOW_CONTROL_HOOKS
+
         _window_holder = {"window": None}
+        _style_ctrl = WindowStyleController(log_fn=log_msg)
+        _win_prefs_file = DATA_DIR / "window_prefs.json"
+        _win_state = {"close_behavior": "exit", "force_quit": False}
+
+        def _load_win_prefs():
+            try:
+                if _win_prefs_file.exists():
+                    import json as _json
+                    data = _json.loads(_win_prefs_file.read_text(encoding="utf-8"))
+                    if data.get("close_behavior") in ("exit", "tray"):
+                        _win_state["close_behavior"] = data["close_behavior"]
+            except Exception:
+                pass
+
+        def _save_win_prefs(patch: dict):
+            try:
+                import json as _json
+                cur = {}
+                if _win_prefs_file.exists():
+                    cur = _json.loads(_win_prefs_file.read_text(encoding="utf-8"))
+                cur.update(patch)
+                _win_prefs_file.write_text(_json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception:
+                pass
+
+        _load_win_prefs()
+        _tray_holder = {"tray": None}
+
+        def _restore_from_tray():
+            win = _window_holder.get("window")
+            if _style_ctrl.is_overlay:
+                _style_ctrl.set_overlay_mode(False)
+                if win is not None:
+                    try:
+                        win.evaluate_js("if (typeof window.setLiveOverlayUI === 'function') window.setLiveOverlayUI(false);")
+                    except Exception:
+                        pass
+            if win is not None:
+                try:
+                    win.show()
+                    from app.services.win_tray_overlay import _run_on_ui_thread
+                    def _activate():
+                        form = getattr(win, "native", None)
+                        if form is not None:
+                            try:
+                                import clr
+                                clr.AddReference("System.Windows.Forms")
+                                import System.Windows.Forms as WinForms
+                                if form.WindowState == WinForms.FormWindowState.Minimized:
+                                    form.WindowState = WinForms.FormWindowState.Normal
+                                form.Show()
+                                form.Activate()
+                            except Exception:
+                                pass
+                    _run_on_ui_thread(win, _activate)
+                except Exception:
+                    pass
+
+        def _exit_overlay_only():
+            _restore_from_tray()
+
+        def _quit_from_tray():
+            _win_state["force_quit"] = True
+            tray = _tray_holder.get("tray")
+            if tray is not None:
+                tray.stop()
+            win = _window_holder.get("window")
+            if win is not None:
+                try:
+                    win.destroy()
+                except Exception:
+                    pass
+            try:
+                checkpoint_wal()
+            except Exception:
+                pass
+            os._exit(0)
+
+        def _ensure_live_tray():
+            if APP_MODE != "live":
+                return None
+            tray = _tray_holder.get("tray")
+            if tray is None:
+                ico_path = RESOURCE_DIR / "app" / "icon.ico"
+                tray = WinTrayIcon(
+                    tooltip=f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION})",
+                    icon_path=ico_path if ico_path.exists() else None,
+                    on_restore=_restore_from_tray,
+                    on_exit_overlay=_exit_overlay_only,
+                    on_quit=_quit_from_tray,
+                    log_fn=log_msg,
+                )
+                _tray_holder["tray"] = tray
+            tray.attach_window(_window_holder.get("window"))
+            tray.ensure_started()
+            return tray
 
         class _WindowApi:
             def set_window_height(self, height: int):
                 try:
-                    target_h = max(180, int(height))
+                    target_h = max(160, int(height))
                 except (TypeError, ValueError):
                     return {"ok": False}
 
@@ -293,25 +414,90 @@ def main():
                 threading.Thread(target=_resize_async, daemon=True).start()
                 return {"ok": True, "height": target_h}
 
+            def set_always_on_top(self, enabled: bool):
+                flag = bool(enabled)
+                def _do():
+                    time.sleep(0.03)
+                    _style_ctrl.set_always_on_top(flag)
+                threading.Thread(target=_do, daemon=True).start()
+                return {"ok": True, "pinned": flag}
+
+            def set_overlay_mode(self, enabled: bool, alpha: int = 212):
+                if APP_MODE != "live":
+                    return {"ok": False, "error": "Overlay mode is only available in LIVE mode"}
+                flag = bool(enabled)
+                def _do():
+                    time.sleep(0.03)
+                    try:
+                        if flag:
+                            _ensure_live_tray()
+                        _style_ctrl.set_overlay_mode(flag, alpha=alpha)
+                    except Exception as exc:
+                        log_msg(f"[OverlayThread Error] {exc!r}")
+                threading.Thread(target=_do, daemon=True).start()
+                return {"ok": True, "overlay": flag}
+
+            def set_close_behavior(self, behavior: str):
+                val = "tray" if str(behavior).strip().lower() == "tray" else "exit"
+                _win_state["close_behavior"] = val
+                _save_win_prefs({"close_behavior": val})
+                return {"ok": True, "close_behavior": val}
+
+            def get_window_prefs(self):
+                return {
+                    "close_behavior": _win_state["close_behavior"],
+                    "pinned": _style_ctrl.is_pinned,
+                    "overlay": _style_ctrl.is_overlay,
+                }
+
+            def resize_window(self, width: int, height: int):
+                win = _window_holder.get("window")
+                w = max(500, int(width))
+                h = max(160, int(height))
+                if win is not None:
+                    try:
+                        from app.services.win_tray_overlay import _run_on_ui_thread
+                        def _do_resize():
+                            form = getattr(win, "native", None)
+                            if form is not None:
+                                import System.Windows.Forms as WinForms
+                                import System.Drawing as Drawing
+                                if form.WindowState == WinForms.FormWindowState.Maximized:
+                                    form.WindowState = WinForms.FormWindowState.Normal
+                                form.Size = Drawing.Size(w, h)
+                        _run_on_ui_thread(win, _do_resize)
+                    except Exception:
+                        try:
+                            win.resize(w, h)
+                        except Exception:
+                            pass
+                return {"ok": True, "width": w, "height": h}
+
         window_api = _WindowApi()
+        WINDOW_CONTROL_HOOKS["set_pin"] = window_api.set_always_on_top
+        WINDOW_CONTROL_HOOKS["set_overlay"] = window_api.set_overlay_mode
+        WINDOW_CONTROL_HOOKS["set_close_behavior"] = window_api.set_close_behavior
+        WINDOW_CONTROL_HOOKS["get_prefs"] = window_api.get_window_prefs
+        WINDOW_CONTROL_HOOKS["resize_window"] = window_api.resize_window
         if is_ready:
             is_live_mode = (APP_MODE == "live")
             win_title = (
-                f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION}) - Companion"
+                f"ED GALACTIC MEMOIR LIVE (v{APP_VERSION})"
                 if is_live_mode
-                else f"ED GALACTIC MEMOIR (v{APP_VERSION}) - Your Flight Log, Your Legacy."
+                else f"ED GALACTIC MEMOIR 旅のしおり (v{APP_VERSION}) - Your Flight Log, Your Legacy."
             )
             window = webview.create_window(
                 title=win_title,
                 url=url,
-                width=920 if is_live_mode else 1380,
-                height=240 if is_live_mode else 840,
+                width=1024 if is_live_mode else 1380,
+                height=640 if is_live_mode else 840,
                 min_size=(500, 160) if is_live_mode else (1024, 660),
                 maximized=False if is_live_mode else True,
                 js_api=window_api,
                 background_color="#0a0c10"
             )
             _window_holder["window"] = window
+            _style_ctrl.attach_window(window)
         else:
             # Fallback error screen if server failed to start
             error_html = """
@@ -339,7 +525,20 @@ def main():
                 background_color="#0a0c10"
             )
 
+        def on_window_closing():
+            if APP_MODE == "live" and _win_state["close_behavior"] == "tray" and not _win_state["force_quit"]:
+                try:
+                    _ensure_live_tray()
+                    window.hide()
+                except Exception:
+                    pass
+                return False  # False cancels closing in pywebview Event.set()
+            return True
+
         def on_window_closed():
+            tray = _tray_holder.get("tray")
+            if tray is not None:
+                tray.stop()
             log_msg("[Shutdown] Window closed. Checkpointing SQLite WAL...")
             try:
                 checkpoint_wal()
@@ -348,6 +547,7 @@ def main():
             log_msg("[Shutdown] Complete. Exiting process.")
             os._exit(0)
 
+        window.events.closing += on_window_closing
         window.events.closed += on_window_closed
         try:
             webview.start(debug=False, private_mode=False, storage_path=str(WEBVIEW_CACHE_DIR))

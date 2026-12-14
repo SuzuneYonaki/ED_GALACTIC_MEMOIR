@@ -2663,11 +2663,81 @@ def get_scan_status():
 @app.get("/api/app_mode")
 def get_app_mode_endpoint():
     mode = get_app_mode()
+    target = "explorer" if mode == "live" else "live"
+    target_exe_name = "ED_GALACTIC_MEMOIR.exe" if target == "explorer" else "ED_GALACTIC_MEMOIR_LIVE.exe"
+    if getattr(sys, "frozen", False):
+        can_switch = (Path(sys.executable).resolve().parent / target_exe_name).is_file()
+    else:
+        entry = "run.py" if target == "explorer" else "run_live.py"
+        can_switch = (BASE_DIR / entry).is_file()
     return {
         "mode": mode,
         "port": 8687 if mode == "live" else 8686,
         "version": APP_VERSION,
+        "can_switch": bool(can_switch),
+        "target_exe": target_exe_name,
     }
+
+
+WINDOW_CONTROL_HOOKS: dict = {}
+
+
+class WindowPinRequest(BaseModel):
+    enabled: bool = False
+
+
+class WindowOverlayRequest(BaseModel):
+    enabled: bool = False
+    alpha: int = 205
+
+
+class WindowCloseBehaviorRequest(BaseModel):
+    behavior: str = "exit"
+
+
+class WindowResizeRequest(BaseModel):
+    width: int = 1024
+    height: int = 640
+
+
+@app.post("/api/window/pin")
+def window_pin_endpoint(req: WindowPinRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_pin")
+    if callable(fn):
+        return fn(bool(req.enabled))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/overlay")
+def window_overlay_endpoint(req: WindowOverlayRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_overlay")
+    if callable(fn):
+        return fn(bool(req.enabled), int(req.alpha))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/close_behavior")
+def window_close_behavior_endpoint(req: WindowCloseBehaviorRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_close_behavior")
+    if callable(fn):
+        return fn(str(req.behavior))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/resize")
+def window_resize_endpoint(req: WindowResizeRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("resize_window")
+    if callable(fn):
+        return fn(int(req.width), int(req.height))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.get("/api/window/prefs")
+def window_prefs_endpoint():
+    fn = WINDOW_CONTROL_HOOKS.get("get_prefs")
+    if callable(fn):
+        return fn()
+    return {"close_behavior": "exit", "pinned": False, "overlay": False}
 
 @app.post("/api/scan_codex_history")
 def scan_codex_history_endpoint():

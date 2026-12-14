@@ -8,11 +8,13 @@
         <span data-i18n="btn_expand_right_pane">天体詳細</span> <span>◀</span>
       </button>
 
-      <div class="system-header-bar">
+      <div id="center-header-collapsible" class="center-header-collapsible">
+        <div class="system-header-bar">
         <div class="system-title-row" style="display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0;">
           <!-- Primary Row: System Name + Quick Actions + Coordinates -->
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <div id="current-system-name" class="current-system-name" data-i18n="select_system_prompt" data-i18n-title="tip_copy_system_name" style="cursor: pointer;" title="クリックして星系名をコピー">星系を選択してください</div>
+            <span id="header-body-count-badge" class="header-body-count-badge" style="display: none;"></span>
             <button id="btn-copy-system" class="btn-icon" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); border-radius: 4px; padding: 3px 6px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem;" data-i18n-title="tip_copy_clipboard" title="クリップボードにコピー">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span id="copy-label" data-i18n="copy_name">コピー</span>
@@ -102,7 +104,7 @@
                 </div>
               </div>
               <div id="system-bio-high-value-col" style="display: none; border-left: 1px solid rgba(0, 255, 136, 0.25); padding-left: 12px;">
-                <div class="payout-label" style="color: #fde047; font-weight: bold;" id="system-bio-high-value-label">★ 高額BIO天体</div>
+                <div class="payout-label" style="color: #fde047; font-weight: bold;" id="system-bio-high-value-label" data-i18n="bio_high_value_label">★ 高額BIO天体</div>
                 <div id="current-system-bio-high-value-list" style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 2px;"></div>
               </div>
             </div>
@@ -111,6 +113,8 @@
       </div>
 
       <div id="live-compact-hud-strip" class="live-compact-hud-strip" style="display: none;"></div>
+      <div id="dss-route-strip" class="dss-route-strip" style="display: none;"></div>
+      </div>
 
       <div class="map-view-controls">
         <span data-i18n="view_label">View:</span>
@@ -147,6 +151,8 @@
         </div>
         <span id="body-count-badge" style="font-family: var(--font-mono); color: var(--text-secondary); margin-left: 8px;"></span>
       </div>
+
+      <div id="center-view-splitter" class="center-view-splitter" data-i18n-title="tip_center_view_splitter" title="上下にドラッグしてヘッダー領域を拡大・縮小（ダブルクリックで自動サイズにリセット）"></div>
 
       <div id="map-content" class="map-content-area">
         <!-- System hierarchy / flat list / visit timeline injected by JS -->
