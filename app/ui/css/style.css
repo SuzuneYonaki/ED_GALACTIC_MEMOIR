@@ -4642,6 +4642,10 @@ body.mode-live .btn-live-overlay-only {
   display: inline-flex !important;
 }
 
+body.mode-live:not(.live-overlay-btn-enabled) #btn-live-overlay {
+  display: none !important;
+}
+
 #btn-pin-top.active {
   background: rgba(255, 113, 0, 0.25);
   color: #fed7aa;

@@ -7761,8 +7761,6 @@ function setLiveOverlayUI(enabled) {
   }
   const btnOverlay = document.getElementById('btn-live-overlay');
   if (btnOverlay) btnOverlay.classList.toggle('active', flag);
-  const cbSettingOverlay = document.getElementById('cb-setting-live-overlay');
-  if (cbSettingOverlay) cbSettingOverlay.checked = flag;
   if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit(80);
 }
 if (typeof window !== 'undefined') window.setLiveOverlayUI = setLiveOverlayUI;
@@ -7831,12 +7829,22 @@ function initWindowControlsUI() {
   const cbSettingOverlay = document.getElementById('cb-setting-live-overlay');
   if (cbSettingOverlay && !cbSettingOverlay.dataset.bound) {
     cbSettingOverlay.dataset.bound = '1';
+    let savedOverlayEnabled = false;
+    try {
+      savedOverlayEnabled = localStorage.getItem('ed_live_overlay_enabled') === 'true';
+    } catch (e) {}
+    cbSettingOverlay.checked = savedOverlayEnabled;
+    document.body.classList.toggle('live-overlay-btn-enabled', savedOverlayEnabled);
+
     cbSettingOverlay.addEventListener('change', () => {
       if (state.appMode !== 'live') {
         cbSettingOverlay.checked = false;
+        document.body.classList.remove('live-overlay-btn-enabled');
         return;
       }
       const next = Boolean(cbSettingOverlay.checked);
+      try { localStorage.setItem('ed_live_overlay_enabled', next ? 'true' : 'false'); } catch (e) {}
+      document.body.classList.toggle('live-overlay-btn-enabled', next);
       if (next) {
         const settingsModal = document.getElementById('settings-modal');
         if (settingsModal) settingsModal.style.display = 'none';

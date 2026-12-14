@@ -72,6 +72,9 @@ def test_overlay_enforces_hwnd_topmost():
     assert 'id="cb-setting-live-overlay"' in modals
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "cb-setting-live-overlay" in js
+    assert "live-overlay-btn-enabled" in js
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.mode-live:not(.live-overlay-btn-enabled) #btn-live-overlay" in css
 
 
 
