@@ -360,9 +360,12 @@ header {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .btn-live {
@@ -1628,6 +1631,16 @@ header {
 
 .system-total-payout {
   text-align: right;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#system-bio-payout-box,
+#system-bio-payout-box > div {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .payout-label {
@@ -4657,6 +4670,11 @@ body.live-overlay-active {
 }
 
 body.live-overlay-active header {
+  display: none !important;
+}
+
+body.live-overlay-active .map-view-controls,
+body.live-overlay-active #center-view-splitter {
   display: none !important;
 }
 

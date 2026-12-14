@@ -85,6 +85,14 @@ def test_app_mode_endpoint_reports_can_switch():
     assert "canSwitchAppMode" in js
 
 
+def test_overlay_hides_view_bar_and_header_wraps():
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.live-overlay-active .map-view-controls" in css
+    assert "body.live-overlay-active #center-view-splitter" in css
+    assert "flex-wrap: wrap;" in css
+
+
+
 
 
 
