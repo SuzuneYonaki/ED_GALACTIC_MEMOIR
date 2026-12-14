@@ -68,6 +68,12 @@ def test_overlay_enforces_hwnd_topmost():
     assert "HWND_TOPMOST = -1" in mod
     assert "user32.SetWindowPos(hwnd, HWND_TOPMOST" in mod
 
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="cb-setting-live-overlay"' in modals
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "cb-setting-live-overlay" in js
+
+
 
 
 
