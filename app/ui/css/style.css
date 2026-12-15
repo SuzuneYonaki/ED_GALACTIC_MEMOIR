@@ -4691,6 +4691,23 @@ body.live-overlay-active:not(.live-view-is-open) .system-total-payout,
 body.live-overlay-active:not(.live-view-is-open) #system-bio-payout-box {
   width: 100%;
   justify-content: flex-start;
+  text-align: left;
+}
+
+/* Pack overlay content tight to top-left when header is hidden */
+body.live-overlay-active .main-container,
+body.live-overlay-active .center-pane {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body.live-overlay-active .system-header-bar {
+  padding: 4px 8px !important;
+  gap: 4px 8px !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+body.live-overlay-active .map-content-area {
+  padding: 6px 8px !important;
 }
 
 .dss-route-strip {
@@ -4771,5 +4788,21 @@ body.mode-live .main-container.layout-2col-left .left-cards-col {
     justify-content: flex-end;
     flex-wrap: wrap !important;
     gap: 4px 6px !important;
+  }
+}
+
+/* When vertically minimized, prioritize keeping system name and Scanned count visible */
+@media (max-height: 240px) {
+  body.mode-live:not(.live-overlay-active) .system-header-bar {
+    padding: 4px 10px !important;
+    gap: 4px 8px !important;
+  }
+  body.mode-live:not(.live-overlay-active) .system-total-payout,
+  body.mode-live:not(.live-overlay-active) #current-system-coords,
+  body.mode-live:not(.live-overlay-active) #current-system-region-badge,
+  body.mode-live:not(.live-overlay-active) #current-system-nebula-badge,
+  body.mode-live:not(.live-overlay-active) #current-system-distances,
+  body.mode-live:not(.live-overlay-active) #current-system-edsm-badge {
+    display: none !important;
   }
 }
