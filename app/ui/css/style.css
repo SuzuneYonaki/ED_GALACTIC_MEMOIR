@@ -4677,23 +4677,22 @@ body.live-overlay-active #center-view-splitter {
 }
 
 /* Overlay mode: always keep system name and Scanned count at top-left */
-body.live-overlay-active #current-system-coords,
-body.live-overlay-active #current-system-region-badge,
-body.live-overlay-active #current-system-nebula-badge,
-body.live-overlay-active #current-system-distances,
-body.live-overlay-active #current-system-edsm-badge,
 body.live-overlay-active #share-dropdown-container,
-body.live-overlay-active .payout-scan-col,
 body.live-overlay-active #live-compact-hud-strip {
   display: none !important;
 }
 
-/* Overlay with a selected View mode: hide bio payout box so View area stays wide while keeping system name + Scanned */
+/* Overlay with a selected View mode: keep only system name + Scanned so View area stays wide */
+body.live-overlay-active.live-view-is-open #current-system-coords,
+body.live-overlay-active.live-view-is-open #current-system-region-badge,
+body.live-overlay-active.live-view-is-open #current-system-nebula-badge,
+body.live-overlay-active.live-view-is-open #current-system-distances,
+body.live-overlay-active.live-view-is-open #current-system-edsm-badge,
 body.live-overlay-active.live-view-is-open .system-total-payout {
   display: none !important;
 }
 
-/* Overlay with NO View mode selected: show system name + Scanned and BIO payout / high-value BIO */
+/* Overlay with NO View mode selected: show system name + Scanned, Region, FSS/Exploration payouts, and BIO */
 body.live-overlay-active:not(.live-view-is-open) .system-total-payout,
 body.live-overlay-active:not(.live-view-is-open) #system-bio-payout-box {
   width: 100%;
