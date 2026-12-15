@@ -89,8 +89,8 @@ def test_minimized_header_wraps_and_overlay_prioritizes_view_or_bio():
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "@media (max-width: 620px), (max-height: 240px)" in css
     assert "flex-wrap: wrap !important;" in css
-    assert "body.live-overlay-active.live-view-is-open #center-header-collapsible" in css
-    assert "body.live-overlay-active:not(.live-view-is-open) .system-title-row" in css
+    assert "body.live-overlay-active.live-view-is-open .system-total-payout" in css
+    assert "body.live-overlay-active #current-system-coords" in css
 
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "live-view-is-open" in js
