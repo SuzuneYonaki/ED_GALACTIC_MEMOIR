@@ -142,6 +142,7 @@ def test_mode_switch_button_moved_to_settings_modal():
     modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
     assert 'id="btn-switch-app-mode"' not in header
     assert 'id="btn-switch-app-mode"' in modals
+    assert 'class="settings-tabs" style="display: flex; flex-wrap: wrap;' in modals
 
 
 
