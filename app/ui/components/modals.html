@@ -38,6 +38,17 @@
         
         <!-- Tab 1: Logs & Sync -->
         <div id="tab-pane-logs" class="settings-tab-pane" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- App Mode Switcher (Moved from Header into Settings) -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0, 210, 255, 0.06); border: 1px solid rgba(0, 210, 255, 0.3); border-radius: 6px; padding: 8px 10px; flex-wrap: wrap;">
+            <div style="font-size: 0.78rem; color: var(--text-secondary);" data-i18n="settings_switch_mode_desc">
+              通常版「旅のしおり」とリアルタイム伴走「LIVE」を切り替えます（同じフォルダに両EXEが必要です）。
+            </div>
+            <button type="button" id="btn-switch-app-mode" class="view-btn" style="padding: 5px 12px; font-size: 0.78rem; color: var(--ed-cyan); background: rgba(0, 210, 255, 0.12); border: 1px solid rgba(0, 210, 255, 0.45); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; flex-shrink: 0; font-weight: bold; border-radius: 4px;" data-i18n-title="tip_switch_to_live" title="LIVE専用アプリ（軽量）へ切り替えます">
+              <span id="switch-mode-icon">📡</span>
+              <span id="switch-mode-text" data-i18n="btn_switch_to_live">LIVEへ切替</span>
+            </button>
+          </div>
+
           <div>
             <label style="font-weight: bold; color: var(--ed-orange); font-size: 0.82rem; margin-bottom: 4px; display: block;" data-i18n="settings_log_dir_label">
               📁 ジャーナルログ保存フォルダ:

@@ -137,6 +137,13 @@ def test_live_and_settings_i18n_keys_present():
         assert f"{key}:" in i18n_js
 
 
+def test_mode_switch_button_moved_to_settings_modal():
+    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="btn-switch-app-mode"' not in header
+    assert 'id="btn-switch-app-mode"' in modals
+
+
 
 
 
