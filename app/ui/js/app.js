@@ -1243,10 +1243,10 @@ function renderCurrentView() {
       <div class="jump-status-placeholder" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 420px; color: var(--ed-cyan); text-align: center; padding: 40px;">
         <div style="font-size: 3rem; margin-bottom: 16px;">📡</div>
         <div style="font-size: 1.2rem; font-weight: bold; letter-spacing: 1.5px; color: #fff;">ARRIVED: ${curSys}</div>
-        <div style="font-size: 0.9rem; color: var(--ed-cyan); margin-top: 8px;">FSS ディスカバリースキャン (Honk) 待機中...</div>
-        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 14px;">Discovery Scanner (Honk) を実行すると System Map の確定描画を開始します</div>
+        <div style="font-size: 0.9rem; color: var(--ed-cyan); margin-top: 8px;">${t('fss_honk_waiting') || 'FSS ディスカバリースキャン (Honk) 待機中...'}</div>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 14px;">${t('fss_honk_hint') || 'Discovery Scanner (Honk) を実行すると System Map の確定描画を開始します'}</div>
         <button id="btn-dismiss-honk" class="btn-page" style="margin-top: 16px; padding: 6px 14px; font-size: 0.8rem; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; cursor: pointer; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px;">
-          <span>▶ 現状判明している星系マップを表示 (Live)</span>
+          <span>${t('btn_dismiss_honk') || '▶ 現状判明している星系マップを表示 (Live)'}</span>
         </button>
       </div>
     `;
