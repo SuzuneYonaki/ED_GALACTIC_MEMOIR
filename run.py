@@ -491,7 +491,7 @@ def main():
                 url=url,
                 width=1024 if is_live_mode else 1380,
                 height=640 if is_live_mode else 840,
-                min_size=(500, 160) if is_live_mode else (1024, 660),
+                min_size=(500, 220) if is_live_mode else (1024, 660),
                 maximized=False if is_live_mode else True,
                 js_api=window_api,
                 background_color="#0a0c10"

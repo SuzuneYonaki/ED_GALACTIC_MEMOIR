@@ -360,9 +360,12 @@ header {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .btn-live {
@@ -1628,6 +1631,16 @@ header {
 
 .system-total-payout {
   text-align: right;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#system-bio-payout-box,
+#system-bio-payout-box > div {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .payout-label {
@@ -1700,7 +1713,8 @@ header {
 }
 
 .center-header-collapsible {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-height: 0;
   overflow: hidden;
   background: var(--bg-secondary);
 }
@@ -4656,8 +4670,50 @@ body.live-overlay-active {
   background: rgba(10, 12, 16, 0.72) !important;
 }
 
-body.live-overlay-active header {
+body.live-overlay-active header,
+body.live-overlay-active .map-view-controls,
+body.live-overlay-active #center-view-splitter {
   display: none !important;
+}
+
+/* Overlay mode: always keep system name and Scanned count at top-left */
+body.live-overlay-active #share-dropdown-container,
+body.live-overlay-active #live-compact-hud-strip {
+  display: none !important;
+}
+
+/* Overlay with a selected View mode: keep only system name + Scanned so View area stays wide */
+body.live-overlay-active.live-view-is-open #current-system-coords,
+body.live-overlay-active.live-view-is-open #current-system-region-badge,
+body.live-overlay-active.live-view-is-open #current-system-nebula-badge,
+body.live-overlay-active.live-view-is-open #current-system-distances,
+body.live-overlay-active.live-view-is-open #current-system-edsm-badge,
+body.live-overlay-active.live-view-is-open .system-total-payout {
+  display: none !important;
+}
+
+/* Overlay with NO View mode selected: show system name + Scanned, Region, FSS/Exploration payouts, and BIO */
+body.live-overlay-active:not(.live-view-is-open) .system-total-payout,
+body.live-overlay-active:not(.live-view-is-open) #system-bio-payout-box {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* Pack overlay content tight to top-left when header is hidden */
+body.live-overlay-active .main-container,
+body.live-overlay-active .center-pane {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body.live-overlay-active .system-header-bar {
+  padding: 4px 8px !important;
+  gap: 4px 8px !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+body.live-overlay-active .map-content-area {
+  padding: 6px 8px !important;
 }
 
 .dss-route-strip {
@@ -4725,29 +4781,34 @@ body.mode-live .main-container.layout-2col-left .left-cards-col {
   flex: 1 1 0% !important;
 }
 
-/* Keep only JP/EN and Settings visible when window is minimized horizontally or vertically */
+/* Ensure header buttons wrap into multiple rows at narrow/short sizes without hiding controls */
 @media (max-width: 620px), (max-height: 240px) {
   header {
     padding: 4px 8px !important;
     min-height: 32px !important;
-    justify-content: flex-end !important;
-  }
-  #header-logged-group {
-    display: none !important;
+    height: auto !important;
+    flex-wrap: wrap !important;
   }
   .header-actions {
     width: 100%;
     justify-content: flex-end;
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
+    flex-wrap: wrap !important;
+    gap: 4px 6px !important;
   }
-  .header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open) {
+}
+
+/* When vertically minimized, prioritize keeping system name and Scanned count visible */
+@media (max-height: 240px) {
+  body.mode-live:not(.live-overlay-active) .system-header-bar {
+    padding: 4px 10px !important;
+    gap: 4px 8px !important;
+  }
+  body.mode-live:not(.live-overlay-active) .system-total-payout,
+  body.mode-live:not(.live-overlay-active) #current-system-coords,
+  body.mode-live:not(.live-overlay-active) #current-system-region-badge,
+  body.mode-live:not(.live-overlay-active) #current-system-nebula-badge,
+  body.mode-live:not(.live-overlay-active) #current-system-distances,
+  body.mode-live:not(.live-overlay-active) #current-system-edsm-badge {
     display: none !important;
-  }
-  .header-actions #btn-header-ui-reset,
-  .header-actions .lang-switch-group,
-  .header-actions #btn-settings-open {
-    display: inline-flex !important;
-    flex-shrink: 0 !important;
   }
 }

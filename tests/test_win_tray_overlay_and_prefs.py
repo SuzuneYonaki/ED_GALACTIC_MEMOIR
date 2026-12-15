@@ -66,7 +66,8 @@ def test_webview_capture_flags_patch_edge_creation_properties():
 def test_overlay_enforces_hwnd_topmost():
     mod = Path("app/services/win_tray_overlay.py").read_text(encoding="utf-8")
     assert "HWND_TOPMOST = -1" in mod
-    assert "user32.SetWindowPos(hwnd, HWND_TOPMOST" in mod
+    assert "user32.SetWindowPos.argtypes" in mod
+    assert "_reassert_topmost" in mod
 
     modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
     assert 'id="cb-setting-live-overlay"' in modals
@@ -82,6 +83,14 @@ def test_app_mode_endpoint_reports_can_switch():
     assert '"can_switch": bool(can_switch)' in api_py
     js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "canSwitchAppMode" in js
+
+
+def test_overlay_hides_view_bar_and_header_wraps():
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.live-overlay-active .map-view-controls" in css
+    assert "body.live-overlay-active #center-view-splitter" in css
+    assert "flex-wrap: wrap;" in css
+
 
 
 

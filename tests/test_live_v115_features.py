@@ -82,12 +82,18 @@ def test_header_scanned_count_badge_next_to_system_name():
 
     sys_js = Path("app/ui/js/system_list.js").read_text(encoding="utf-8")
     assert "header-body-count-badge" in sys_js
+    assert 'id="btn-copy-system"' not in html
 
 
-def test_minimized_header_shows_only_lang_and_settings():
+def test_minimized_header_wraps_and_overlay_prioritizes_view_or_bio():
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "@media (max-width: 620px), (max-height: 240px)" in css
-    assert ".header-actions > *:not(#btn-header-ui-reset):not(.lang-switch-group):not(#btn-settings-open)" in css
+    assert "flex-wrap: wrap !important;" in css
+    assert "body.live-overlay-active.live-view-is-open .system-total-payout" in css
+    assert "body.live-overlay-active.live-view-is-open #current-system-coords" in css
+
+    js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
+    assert "live-view-is-open" in js
 
 
 def test_settings_modal_has_ui_elements_reset():
@@ -129,6 +135,22 @@ def test_live_and_settings_i18n_keys_present():
         "settings_dss_thresh_title",
     ):
         assert f"{key}:" in i18n_js
+
+
+def test_mode_switch_button_moved_to_settings_modal():
+    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="btn-switch-app-mode"' not in header
+    assert 'id="btn-switch-app-mode"' in modals
+    assert 'class="settings-tabs" style="display: flex; flex-wrap: wrap;' in modals
+
+
+def test_min_size_and_overlay_top_left_packing():
+    run_py = Path("run.py").read_text(encoding="utf-8")
+    assert "min_size=(500, 220) if is_live_mode else (1024, 660)" in run_py
+    css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
+    assert "body.live-overlay-active .system-header-bar" in css
+    assert "body.mode-live:not(.live-overlay-active) .system-total-payout" in css
 
 
 
