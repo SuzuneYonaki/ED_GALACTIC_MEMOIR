@@ -40,6 +40,7 @@ from app.services.nebula_service import find_nebula_for_system
 from app.services.bio_log import collect_bio_entries, query_bio_log
 from app.services.version_service import version_service
 from app.services.user_data_service import export_user_data, import_user_data
+from app.services import journal_repair
 from app.live.rhino.note_integrator import update_body_note_in_db
 from app.live.rhino.tracker import sync_body_mining_to_note, extract_all_mining_materials_for_body, extract_rhino_mining_sites
 # app.services.export_service is imported inline (build_interactive_orrery in
@@ -2498,7 +2499,17 @@ def run_background_parse(force_full: bool = False):
                 _rst_conn.close()
         parser = JournalParser(event_callback=addon_event_callback)
         target_dir = get_saved_journal_dir()
+        # One-time repair of older databases. A failed backup skips the repair, not the scan.
+        repair_needed, repair_error = False, None
+        if get_app_mode() != "live":
+            try:
+                scan_state["message"] = "Backing up database before repair..."
+                repair_needed = journal_repair.prepare(parser.conn)
+            except Exception as e:
+                repair_error = str(e)
         tot = parser.parse_all_journals(str(target_dir), progress_callback=cb)
+        if repair_needed:
+            journal_repair.run(parser, target_dir, progress_callback=cb)
         if not load_app_settings_data().get("star_age_backfill_done"):
             scan_state["message"] = "Backfilling star system ages..."
             parser.backfill_star_ages(str(target_dir), progress_callback=cb)
@@ -2512,6 +2523,9 @@ def run_background_parse(force_full: bool = False):
         scan_state["percent"] = 100
         scan_state["filename"] = ""
         scan_state["message"] = f"Successfully parsed {tot} journal files from {target_dir}."
+        if repair_error:
+            scan_state["error"] = True
+            scan_state["message"] = f"Error: database repair skipped. {repair_error}"
     except Exception as e:
         scan_state["error"] = True
         scan_state["message"] = f"Error: {str(e)}"
