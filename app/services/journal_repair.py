@@ -158,9 +158,10 @@ def _recount_visits(conn, jumps, latest) -> int:
     return changed
 
 
-def run(parser, journal_dir, progress_callback=None) -> dict:
+def run(parser, journal_dir, progress_callback=None, only_parsed: bool = False) -> dict:
     """Re-reads journals with missing records and recounts visits.
-    Marks the repair as done only when every step succeeded."""
+    Marks the repair as done only when every step succeeded.
+    only_parsed: never import a journal this database has not read before (LIVE)."""
     conn = parser.conn
     files = sorted(glob.glob(os.path.join(str(journal_dir), "Journal.*.log")))
     if not files:
@@ -168,13 +169,17 @@ def run(parser, journal_dir, progress_callback=None) -> dict:
 
     affected, jumps, latest = _survey(conn, files, progress_callback)
 
-    for fpath in affected:
-        conn.execute("DELETE FROM parsed_files WHERE filename = ?", (Path(fpath).name,))
-    conn.commit()
+    if only_parsed:
+        parsed = {r[0] for r in conn.execute("SELECT filename FROM parsed_files")}
+        affected = [f for f in affected if Path(f).name in parsed]
+
     unread = 0
     for idx, fpath in enumerate(affected, start=1):
+        # Uncommitted until parse_file commits, so an interruption keeps the history row
+        conn.execute("DELETE FROM parsed_files WHERE filename = ?", (Path(fpath).name,))
         parser.parse_file(fpath)
         if conn.execute("SELECT 1 FROM parsed_files WHERE filename = ?", (Path(fpath).name,)).fetchone() is None:
+            conn.rollback()  # file not readable right now
             unread += 1
         if progress_callback:
             progress_callback(idx, len(affected), Path(fpath).name)

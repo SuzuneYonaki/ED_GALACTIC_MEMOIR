@@ -88,3 +88,15 @@ def test_low_disk_space_stops_the_repair(parser, tmp_path, monkeypatch):
     with pytest.raises(OSError):
         journal_repair.prepare(parser.conn)
     assert not (tmp_path / journal_repair.BACKUP_NAME).exists()
+
+
+def test_live_repair_does_not_import_unread_journals(parser, tmp_path):
+    _damaged_db(parser, tmp_path)
+    (tmp_path / "Journal.2026-12-20T000000.01.log").write_bytes(_line("FSDJump", "00:00:00", "Gamma", 3))
+    journal_repair.prepare(parser.conn)
+
+    result = journal_repair.run(parser, tmp_path, only_parsed=True)
+
+    assert result["files_reread"] == 1
+    assert _scalar(parser, "SELECT COUNT(*) FROM systems WHERE star_system = 'Beta'") == 1
+    assert _scalar(parser, "SELECT COUNT(*) FROM systems WHERE star_system = 'Gamma'") == 0

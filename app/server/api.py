@@ -231,6 +231,8 @@ async def on_startup():
     # In live companion mode, skip historical batch scan and rely purely on JournalWatcher.
     if get_app_mode() != "live":
         threading.Thread(target=run_background_parse, daemon=True).start()
+    else:
+        threading.Thread(target=run_live_repair, daemon=True).start()
 
 @app.on_event("shutdown")
 async def on_shutdown():
@@ -2461,6 +2463,24 @@ def get_saved_journal_dir() -> Path:
         if p.exists() and p.is_dir():
             return p
     return DEFAULT_JOURNAL_DIR
+
+def run_live_repair():
+    """LIVE has no startup parse, so the one-time database repair runs on its own."""
+    if not _scan_lock.acquire(blocking=False):
+        return
+    parser = None
+    try:
+        addon_event_callback = lambda name, data: addon_manager.dispatch("journal_event", event_name=name, event_data=data)
+        parser = JournalParser(event_callback=addon_event_callback)
+        if journal_repair.prepare(parser.conn):
+            journal_repair.run(parser, get_saved_journal_dir(), only_parsed=True)
+            manager.notify_update_from_thread(None)
+    except Exception as e:
+        print(f"[Journal Repair Warning] {e}")
+    finally:
+        if parser:
+            parser.conn.close()
+        _scan_lock.release()
 
 def run_background_parse(force_full: bool = False):
     global scan_state
