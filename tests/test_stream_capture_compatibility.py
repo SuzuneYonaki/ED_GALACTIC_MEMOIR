@@ -17,13 +17,20 @@ def clean_env():
         os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = orig_env
 
 
+def _disabled_features(flags):
+    """Features of the single --disable-features flag (Chromium honors only one)."""
+    values = [t.split("=", 1)[1] for t in flags.split() if t.startswith("--disable-features=")]
+    assert len(values) == 1
+    return values[0].split(",")
+
+
 def test_setup_webview_capture_flags_default():
     """Verify default capture flags always include occlusion disabling flags."""
     os.environ.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)
     run.setup_webview_capture_flags(stream_mode=False)
 
     flags = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
-    assert "--disable-features=CalculateNativeWinOcclusion" in flags
+    assert "CalculateNativeWinOcclusion" in _disabled_features(flags)
     assert "--disable-backgrounding-occluded-windows" in flags
     assert "--disable-gpu" not in flags
     assert "--disable-gpu-compositing" not in flags
@@ -35,7 +42,7 @@ def test_setup_webview_capture_flags_stream_mode():
     run.setup_webview_capture_flags(stream_mode=True)
 
     flags = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
-    assert "--disable-features=CalculateNativeWinOcclusion" in flags
+    assert "CalculateNativeWinOcclusion" in _disabled_features(flags)
     assert "--disable-backgrounding-occluded-windows" in flags
     assert "--disable-gpu" in flags
     assert "--disable-gpu-compositing" in flags

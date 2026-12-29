@@ -77,7 +77,7 @@ def test_center_pane_number_shortcuts_logic():
     app_js = app_js_path.read_text(encoding="utf-8")
 
     # 1. Verify switchCenterPaneView function & module checks
-    assert "function switchCenterPaneView(viewName)" in app_js
+    assert re.search(r"function switchCenterPaneView\(viewName[,)]", app_js)
     assert "state.currentView = viewName;" in app_js
     assert "updateViewButtons();" in app_js
     assert "renderCurrentView();" in app_js
@@ -139,14 +139,15 @@ def test_fsdjump_auto_switch_to_sysmap():
 
     # 2. Extract the FSDJump / Location / CarrierJump block
     jump_match = re.search(
-        r"else if\s*\(\s*eventName\s*===\s*'FSDJump'\s*\|\|\s*eventName\s*===\s*'Location'\s*\|\|\s*eventName\s*===\s*'CarrierJump'\s*\)\s*\{([^}]+)\}",
-        app_js
+        r"else if\s*\(\s*eventName\s*===\s*'FSDJump'\s*\|\|\s*eventName\s*===\s*'Location'\s*\|\|\s*eventName\s*===\s*'CarrierJump'\s*\)\s*\{(.*?)\}\s*else if",
+        app_js,
+        re.DOTALL
     )
     assert jump_match is not None, "FSDJump handler block not found"
     jump_body = jump_match.group(1)
 
     # 3. Verify switchCenterPaneView('sysmap') is called inside jump block
-    assert "switchCenterPaneView('sysmap');" in jump_body
+    assert re.search(r"switchCenterPaneView\('sysmap'[,)]", jump_body)
 
     # 4. Verify regular scan events do NOT call switchCenterPaneView
     scan_match = re.search(

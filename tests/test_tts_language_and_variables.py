@@ -105,7 +105,7 @@ class TestTTSLanguageAndVariables(unittest.TestCase):
         # Should be English default: "{body}, {bio_count} biological signals detected. Estimated value {value} credits."
         self.assertEqual(
             spoken_text,
-            "Synuefe AA-A b1 4 a, 1 biological signals detected. Estimated value 95.0M credits."
+            "Synuefe AA-A b1 4 a, 1 biological signals detected. Estimated value base 19.0M, first discovery 95.0M credits."
         )
 
     @patch("app.parser.journal_parser.get_app_language", return_value="en")
@@ -136,7 +136,7 @@ class TestTTSLanguageAndVariables(unittest.TestCase):
         spoken_text = mock_enqueue.call_args[0][0]
         self.assertEqual(
             spoken_text,
-            "Synuefe AA-A b1: Synuefe AA-A b1 5 a worth 95.0M with 3 signals."
+            "Synuefe AA-A b1: Synuefe AA-A b1 5 a worth base 19.0M, first discovery 95.0M with 3 signals."
         )
 
     @patch("app.parser.journal_parser.get_app_language", return_value="en")

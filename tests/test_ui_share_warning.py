@@ -63,6 +63,7 @@ def run_js_share_warning_test(script_body):
     const docListeners = {{}};
     global.document = {{
       documentElement: createMockElement('html'),
+      body: createMockElement('body'),
       getElementById: (id) => getOrCreateEl(id),
       querySelectorAll: () => [],
       querySelector: () => null,
