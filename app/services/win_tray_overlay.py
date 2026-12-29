@@ -2,6 +2,7 @@
 win_tray_overlay.py - Windows WinForms Always-on-Top, Click-through Overlay,
 and System Tray Icon controller for pywebview (zero external dependencies).
 """
+import math
 import os
 import threading
 from pathlib import Path
@@ -21,6 +22,8 @@ if os.name == "nt":
         ctypes.c_uint,
     ]
     user32.SetWindowPos.restype = wintypes.BOOL
+    user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+    user32.GetDpiForWindow.restype = ctypes.c_uint
     GWL_EXSTYLE = -20
     WS_EX_TRANSPARENT = 0x00000020
     HWND_TOPMOST = -1
@@ -31,6 +34,9 @@ if os.name == "nt":
     SWP_NOACTIVATE = 0x0010
     SWP_FRAMECHANGED = 0x0020
     SWP_SHOWWINDOW = 0x0040
+
+# Lowest window height (logical px) while the overlay is on
+OVERLAY_MIN_HEIGHT = 60
 
 
 def _run_on_ui_thread(win, fn: Callable[[], None]):
@@ -55,6 +61,75 @@ def _run_on_ui_thread(win, fn: Callable[[], None]):
             pass
 
 
+def logical_to_physical(value: float, scale: float) -> int:
+    """Logical (96 DPI) pixels to the physical pixels WinForms works in."""
+    return int(round(value * scale))
+
+
+def outer_height_for_client(client_css: float, dpr: float, frame_height: int) -> int:
+    """Physical window height whose client area holds client_css CSS pixels.
+
+    frame_height is the title bar and borders in physical pixels (0 when borderless).
+    """
+    return int(math.ceil(client_css * dpr - 1e-6)) + max(0, int(frame_height))
+
+
+def _window_scale(form) -> float:
+    try:
+        dpi = user32.GetDpiForWindow(wintypes.HWND(int(form.Handle.ToInt64())))
+        return dpi / 96.0 if dpi else 1.0
+    except Exception:
+        return 1.0
+
+
+def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
+                      client_height=None, dpr: float = 1.0, restore: bool = False) -> bool:
+    """The one place that moves or resizes the app window. Never takes focus.
+
+    x / y are physical screen pixels, width / height logical pixels, client_height
+    CSS pixels (dpr = window.devicePixelRatio). Omitted values are left as they are.
+    A maximized or minimized window is left alone unless restore is set.
+    """
+    if os.name != "nt" or win is None:
+        return False
+
+    def _apply():
+        import clr
+        clr.AddReference("System.Windows.Forms")
+        import System.Windows.Forms as WinForms
+
+        form = getattr(win, "native", None)
+        if form is None:
+            return
+        if form.WindowState != WinForms.FormWindowState.Normal:
+            if not restore:
+                return
+            form.WindowState = WinForms.FormWindowState.Normal
+
+        scale = _window_scale(form)
+        new_w = form.Width if width is None else logical_to_physical(width, scale)
+        if client_height is not None:
+            frame_h = form.Height - form.ClientSize.Height
+            new_h = outer_height_for_client(client_height, dpr, frame_h)
+        elif height is not None:
+            new_h = logical_to_physical(height, scale)
+        else:
+            new_h = form.Height
+
+        flags = SWP_NOZORDER | SWP_NOACTIVATE
+        new_x, new_y = x, y
+        if x is None or y is None:
+            flags |= SWP_NOMOVE
+            new_x = new_y = 0
+        user32.SetWindowPos(
+            wintypes.HWND(int(form.Handle.ToInt64())), None,
+            int(new_x), int(new_y), int(new_w), int(new_h), flags,
+        )
+
+    _run_on_ui_thread(win, _apply)
+    return True
+
+
 class WindowStyleController:
     """Manages always-on-top pinning and borderless transparent click-through overlay."""
 
@@ -63,6 +138,7 @@ class WindowStyleController:
         self._log_fn = log_fn
         self.is_pinned: bool = False
         self.is_overlay: bool = False
+        self._saved_min_size = None
 
     def _log(self, msg: str):
         if self._log_fn:
@@ -121,6 +197,14 @@ class WindowStyleController:
                         form.WindowState = WinForms.FormWindowState.Normal
                     form.ShowInTaskbar = False
                     form.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
+                    # The overlay is only as tall as its content, below the normal minimum
+                    import System.Drawing as Drawing
+                    if self._saved_min_size is None:
+                        self._saved_min_size = form.MinimumSize
+                    form.MinimumSize = Drawing.Size(
+                        self._saved_min_size.Width,
+                        logical_to_physical(OVERLAY_MIN_HEIGHT, _window_scale(form)),
+                    )
                     form.Opacity = max(0.35, min(1.0, float(alpha) / 255.0))
                     form.TopMost = False
                     form.TopMost = True
@@ -159,6 +243,9 @@ class WindowStyleController:
                     cur_ex = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
                     user32.SetWindowLongW(hwnd, GWL_EXSTYLE, cur_ex & ~WS_EX_TRANSPARENT)
                     form.FormBorderStyle = WinForms.FormBorderStyle.Sizable
+                    if self._saved_min_size is not None:
+                        form.MinimumSize = self._saved_min_size
+                        self._saved_min_size = None
                     form.Opacity = 1.0
                     form.ShowInTaskbar = True
                     form.TopMost = bool(self.is_pinned)

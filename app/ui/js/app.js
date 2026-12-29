@@ -7664,36 +7664,33 @@ function syncLiveWindowHeight() {
     : { left: true, right: true };
   const viewClosed = !state.currentView;
   const modalOpen = isAnyModalOpenForLiveFit();
+  const overlayActive = document.body.classList.contains('live-overlay-active');
+  // Side panes are hidden in the overlay, so their state does not matter there
+  const panesClosed = overlayActive || (panes.left && panes.right);
 
-  if (viewClosed && panes.left && panes.right && !modalOpen) {
-    if (window.outerHeight && window.outerHeight >= 440) {
+  if (viewClosed && panesClosed && !modalOpen) {
+    if (!overlayActive && window.outerHeight && window.outerHeight >= 440) {
       liveExpandedWindowHeight = window.outerHeight;
     }
-    const headerEl = document.querySelector('header');
-    const sysHeaderEl = document.querySelector('.system-header-bar');
-    const stripEl = document.getElementById('live-compact-hud-strip');
-    const dssRouteEl = document.getElementById('dss-route-strip');
-    const viewCtrlEl = document.querySelector('.map-view-controls');
-
+    // The window must end where the lowest visible block ends. The title bar and
+    // borders (none in the overlay) are added by the Python side.
     let contentH = 0;
-    [headerEl, sysHeaderEl, stripEl, dssRouteEl, viewCtrlEl].forEach((el) => {
+    [
+      document.getElementById('center-header-collapsible'),
+      document.querySelector('.map-view-controls')
+    ].forEach((el) => {
       if (el && el.offsetHeight > 0) {
-        contentH += el.getBoundingClientRect().height;
+        contentH = Math.max(contentH, el.getBoundingClientRect().bottom);
       }
     });
     if (contentH <= 0) return;
+    // Addon panels sit below the main area, when an addon shows any
+    contentH += document.getElementById('addon-panels')?.offsetHeight || 0;
 
-    const rawChrome = (window.outerHeight && window.innerHeight)
-      ? (window.outerHeight - window.innerHeight)
-      : 40;
-    const chromeH = (rawChrome >= 16 && rawChrome <= 120) ? rawChrome : 40;
-    const targetH = Math.max(180, Math.ceil(contentH + chromeH + 6));
-
-    const alreadyClose = (lastLiveRequestedHeight !== null && Math.abs(lastLiveRequestedHeight - targetH) <= 12)
-      || (window.outerHeight && Math.abs(window.outerHeight - targetH) <= 12);
-    if (!alreadyClose) {
-      lastLiveRequestedHeight = targetH;
-      api.set_window_height(targetH);
+    const targetH = Math.max(overlayActive ? 60 : 120, Math.ceil(contentH));
+    lastLiveRequestedHeight = null;
+    if (Math.abs(window.innerHeight - targetH) > 1 && typeof api.set_client_height === 'function') {
+      api.set_client_height(targetH, window.devicePixelRatio || 1);
     }
   } else {
     const targetExpanded = Math.max(560, liveExpandedWindowHeight || 680);
@@ -7717,6 +7714,15 @@ function scheduleLiveWindowFit(delayMs = 80) {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pywebviewready', () => {
+    // Refit when the header grows or shrinks (payouts arriving, lines wrapping)
+    const headerBox = document.getElementById('center-header-collapsible');
+    if (headerBox && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => scheduleLiveWindowFit(80)).observe(headerBox);
+    }
+    // Entering the overlay removes the window frame: fit again once that happened
+    window.addEventListener('resize', () => {
+      if (document.body.classList.contains('live-overlay-active')) scheduleLiveWindowFit(120);
+    });
     scheduleLiveWindowFit(120);
     if (typeof syncWindowPrefsFromBackend === 'function') syncWindowPrefsFromBackend();
   });

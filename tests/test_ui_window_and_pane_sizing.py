@@ -7,7 +7,7 @@ def test_run_py_window_dimensions():
     assert run_py.exists()
     content = run_py.read_text(encoding="utf-8")
     assert "height=640 if is_live_mode else 840" in content
-    assert "min_size=(500, 220) if is_live_mode else (1024, 660)" in content
+    assert "min_size=(500, 180) if is_live_mode else (1024, 660)" in content
 
 def test_right_pane_bottom_spacer_and_css():
     right_pane_path = Path("app/ui/components/right_pane.html")

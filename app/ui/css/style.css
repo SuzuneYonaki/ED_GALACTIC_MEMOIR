@@ -3964,6 +3964,11 @@ body.addon-off-traffic_monitor [data-requires-addon="traffic_monitor"] {
   padding: 8px 16px;
 }
 
+/* display:flex above would otherwise override the hidden attribute and leave a 16px band */
+.addon-panels[hidden] {
+  display: none;
+}
+
 .addon-panel {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -4700,6 +4705,25 @@ body.live-overlay-active:not(.live-view-is-open) #system-bio-payout-box {
   text-align: left;
 }
 
+/* The height saved with the splitter must not clip the header while the window fits its content */
+body.mode-live.live-overlay-active #center-header-collapsible,
+body.mode-live:not(.live-view-is-open) #center-header-collapsible {
+  height: auto !important;
+  flex-shrink: 0;
+}
+body.mode-live:not(.live-view-is-open) #center-view-splitter {
+  display: none;
+}
+
+/* The overlay is click-through, so side panes and their handles are of no use there */
+body.live-overlay-active .left-pane,
+body.live-overlay-active .right-pane,
+body.live-overlay-active .pane-resizer,
+body.live-overlay-active .pane-expand-tab-left,
+body.live-overlay-active .pane-expand-tab-right {
+  display: none !important;
+}
+
 /* Pack overlay content tight to top-left when header is hidden */
 body.live-overlay-active .main-container,
 body.live-overlay-active .center-pane {
@@ -4799,16 +4823,16 @@ body.mode-live .main-container.layout-2col-left .left-cards-col {
 
 /* When vertically minimized, prioritize keeping system name and Scanned count visible */
 @media (max-height: 240px) {
-  body.mode-live:not(.live-overlay-active) .system-header-bar {
+  body.mode-live.live-view-is-open:not(.live-overlay-active) .system-header-bar {
     padding: 4px 10px !important;
     gap: 4px 8px !important;
   }
-  body.mode-live:not(.live-overlay-active) .system-total-payout,
-  body.mode-live:not(.live-overlay-active) #current-system-coords,
-  body.mode-live:not(.live-overlay-active) #current-system-region-badge,
-  body.mode-live:not(.live-overlay-active) #current-system-nebula-badge,
-  body.mode-live:not(.live-overlay-active) #current-system-distances,
-  body.mode-live:not(.live-overlay-active) #current-system-edsm-badge {
+  body.mode-live.live-view-is-open:not(.live-overlay-active) .system-total-payout,
+  body.mode-live.live-view-is-open:not(.live-overlay-active) #current-system-coords,
+  body.mode-live.live-view-is-open:not(.live-overlay-active) #current-system-region-badge,
+  body.mode-live.live-view-is-open:not(.live-overlay-active) #current-system-nebula-badge,
+  body.mode-live.live-view-is-open:not(.live-overlay-active) #current-system-distances,
+  body.mode-live.live-view-is-open:not(.live-overlay-active) #current-system-edsm-badge {
     display: none !important;
   }
 }

@@ -147,10 +147,10 @@ def test_mode_switch_button_moved_to_settings_modal():
 
 def test_min_size_and_overlay_top_left_packing():
     run_py = Path("run.py").read_text(encoding="utf-8")
-    assert "min_size=(500, 220) if is_live_mode else (1024, 660)" in run_py
+    assert "min_size=(500, 180) if is_live_mode else (1024, 660)" in run_py
     css = Path("app/ui/css/style.css").read_text(encoding="utf-8")
     assert "body.live-overlay-active .system-header-bar" in css
-    assert "body.mode-live:not(.live-overlay-active) .system-total-payout" in css
+    assert "body.mode-live.live-view-is-open:not(.live-overlay-active) .system-total-payout" in css
 
 
 

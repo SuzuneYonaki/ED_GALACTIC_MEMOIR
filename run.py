@@ -309,7 +309,7 @@ def main():
         # Create Desktop Window with pywebview using dedicated cache directory
         # Keep window reference outside _WindowApi so pywebview never reflects
         # window.native (WinForms/WebView2 COM) into JS.
-        from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon
+        from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon, set_window_bounds
         from app.server.api import WINDOW_CONTROL_HOOKS
 
         _window_holder = {"window": None}
@@ -417,19 +417,30 @@ def main():
                 except (TypeError, ValueError):
                     return {"ok": False}
 
+                self._resize_later(height=target_h)
+                return {"ok": True, "height": target_h}
+
+            def set_client_height(self, height: int, dpr: float = 1.0):
+                """Fit the window so its client area is `height` CSS pixels tall."""
+                try:
+                    client_h = max(40, int(height))
+                    ratio = float(dpr)
+                except (TypeError, ValueError):
+                    return {"ok": False}
+                if not 0.5 <= ratio <= 8:
+                    ratio = 1.0
+                self._resize_later(client_height=client_h, dpr=ratio)
+                return {"ok": True, "height": client_h}
+
+            def _resize_later(self, **bounds):
                 def _resize_async():
                     time.sleep(0.04)
-                    win = _window_holder.get("window")
-                    if win is None:
-                        return
                     try:
-                        cur_w = max(500, int(getattr(win, "width", 920) or 920))
-                        win.resize(cur_w, target_h)
-                    except Exception:
-                        pass
+                        set_window_bounds(_window_holder.get("window"), **bounds)
+                    except Exception as exc:
+                        log_msg(f"[WindowBounds Error] {exc!r}")
 
                 threading.Thread(target=_resize_async, daemon=True).start()
-                return {"ok": True, "height": target_h}
 
             def set_always_on_top(self, enabled: bool):
                 flag = bool(enabled)
@@ -471,23 +482,10 @@ def main():
                 win = _window_holder.get("window")
                 w = max(500, int(width))
                 h = max(160, int(height))
-                if win is not None:
-                    try:
-                        from app.services.win_tray_overlay import _run_on_ui_thread
-                        def _do_resize():
-                            form = getattr(win, "native", None)
-                            if form is not None:
-                                import System.Windows.Forms as WinForms
-                                import System.Drawing as Drawing
-                                if form.WindowState == WinForms.FormWindowState.Maximized:
-                                    form.WindowState = WinForms.FormWindowState.Normal
-                                form.Size = Drawing.Size(w, h)
-                        _run_on_ui_thread(win, _do_resize)
-                    except Exception:
-                        try:
-                            win.resize(w, h)
-                        except Exception:
-                            pass
+                try:
+                    set_window_bounds(win, width=w, height=h, restore=True)
+                except Exception as exc:
+                    log_msg(f"[WindowBounds Error] {exc!r}")
                 return {"ok": True, "width": w, "height": h}
 
         window_api = _WindowApi()
@@ -508,7 +506,7 @@ def main():
                 url=url,
                 width=1024 if is_live_mode else 1380,
                 height=640 if is_live_mode else 840,
-                min_size=(500, 220) if is_live_mode else (1024, 660),
+                min_size=(500, 180) if is_live_mode else (1024, 660),
                 maximized=False if is_live_mode else True,
                 js_api=window_api,
                 background_color="#0a0c10"
