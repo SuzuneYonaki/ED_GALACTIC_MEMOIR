@@ -55,8 +55,30 @@ def test_setup_webview_capture_flags_merge_existing():
 
     flags = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
     assert "--remote-debugging-port=9222" in flags
-    assert "--disable-features=CalculateNativeWinOcclusion" in flags
+    assert "CalculateNativeWinOcclusion" in _disabled_features(flags)
     assert "--disable-gpu" in flags
+
+
+def test_setup_webview_capture_flags_merges_disable_features(monkeypatch):
+    """The user's disabled features stay, inside the single flag, without duplicates."""
+    monkeypatch.setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                       "--disable-features=UserFeature,ElasticOverscroll --disable-backgrounding-occluded-windows")
+    run.setup_webview_capture_flags(stream_mode=False)
+
+    flags = os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+    assert _disabled_features(flags) == ["UserFeature", "ElasticOverscroll", "CalculateNativeWinOcclusion"]
+    assert flags.split().count("--disable-backgrounding-occluded-windows") == 1
+
+
+def test_setup_webview_capture_flags_restart_drops_own_flags(monkeypatch):
+    """A restarted process inherits our value: turning stream mode off must still work."""
+    monkeypatch.setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--remote-debugging-port=9222")
+    run.setup_webview_capture_flags(stream_mode=True)
+    run.setup_webview_capture_flags(stream_mode=False)
+
+    flags = os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"].split()
+    assert "--remote-debugging-port=9222" in flags
+    assert "--disable-gpu" not in flags
 
 
 def test_module_settings_stream_capture_endpoint(tmp_path, monkeypatch):
