@@ -8,7 +8,7 @@
 > かつて駆け抜けた宙域の記録を呼び覚ます、あなたの航路日誌です。
 > ジャーナルの奥底に眠っていた旅のログを掘り起こし、過去の探査履歴や観測データを鮮明に可視化します。
 
-[![Version](https://img.shields.io/badge/release-v1.1.6.1-blue.svg)](https://github.com/SuzuneYonaki/ED_GALACTIC_MEMOIR/releases)
+[![Version](https://img.shields.io/badge/release-v1.1.6.2-blue.svg)](https://github.com/SuzuneYonaki/ED_GALACTIC_MEMOIR/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
@@ -160,16 +160,16 @@ python run.py
 配布用バイナリおよびZIPアーカイブは、最新定義のアンチウイルスによる検査を実施済みです：
 
 - **ローカル検疫**: Microsoft Defender (`MpCmdRun.exe`) によるフルスキャン完了（**脅威ゼロ / Clean**）
-- **完全性検証用 SHA-256 チェックサム (v1.1.6.1)**:
+- **完全性検証用 SHA-256 チェックサム (v1.1.6.2)**:
   ```text
   ED_GALACTIC_MEMOIR.exe:
-  c6bf102ac5a5f06bf98ee7cee095e2f8a5485bce935e7c7be22f8d3be3579a96
+  b9a4d6d710f4a5e6fe921320c3e157a5442978a7cf501c3660927856fb096707
 
   ED_GALACTIC_MEMOIR_LIVE.exe:
-  6d00c906ed13942d93ce6703aa8f8b685bc1db013160b24ce7d18149e9e8d794
+  2fb1875fb847a778cd57c7a26b7c16edc3f79e09b783af2a95ecc81c3f57b4fa
 
   ED_GALACTIC_MEMOIR.zip:
-  e24f136b61f2c318f15a8addc54e6a0387e2b01b970d114d612fc71aacbc1f1d
+  1e858b4bdbfbed0f822f39e63c8fd9f6a968165a8f10d1fd9845ab7298df44ad
   ```
 
 #### 3. 🌐 VirusTotal による多重エンジン検証（推奨・無料）
@@ -293,16 +293,16 @@ Verified by continuous automated security tests (`tests/test_penetration_securit
 All pre-built binaries and archive packages are scanned prior to release:
 
 - **Local Quarantine**: Full scan passed via Microsoft Defender (`MpCmdRun.exe`) with **Zero Threats Found (Clean)**.
-- **Official SHA-256 Checksums (v1.1.6.1)**:
+- **Official SHA-256 Checksums (v1.1.6.2)**:
   ```text
   ED_GALACTIC_MEMOIR.exe:
-  c6bf102ac5a5f06bf98ee7cee095e2f8a5485bce935e7c7be22f8d3be3579a96
+  b9a4d6d710f4a5e6fe921320c3e157a5442978a7cf501c3660927856fb096707
 
   ED_GALACTIC_MEMOIR_LIVE.exe:
-  6d00c906ed13942d93ce6703aa8f8b685bc1db013160b24ce7d18149e9e8d794
+  2fb1875fb847a778cd57c7a26b7c16edc3f79e09b783af2a95ecc81c3f57b4fa
 
   ED_GALACTIC_MEMOIR.zip:
-  e24f136b61f2c318f15a8addc54e6a0387e2b01b970d114d612fc71aacbc1f1d
+  1e858b4bdbfbed0f822f39e63c8fd9f6a968165a8f10d1fd9845ab7298df44ad
   ```
 
 #### 3. 🌐 Multi-Engine Verification via VirusTotal (Free & Highly Trusted)

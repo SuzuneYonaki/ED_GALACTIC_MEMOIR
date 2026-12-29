@@ -3,6 +3,7 @@ import re
 import time
 import json
 import glob
+import hashlib
 import sqlite3
 from pathlib import Path
 from datetime import datetime
@@ -16,6 +17,31 @@ from app.services.tts_service import tts_service
 from app.services.edsm_service import edsm_service
 from app.live.telemetry import telemetry_tracker
 from app.addons import addon_manager
+
+# Upper bound on remembered post-gap line hashes per journal file
+MAX_TAIL_HASHES = 2000
+
+
+def _journal_head_signature(f) -> str | None:
+    """Hash of the first complete line (Fileheader); None while it is not fully written."""
+    f.seek(0)
+    head = f.readline(4096)
+    if not head.endswith(b"\n") or b"\x00" in head:
+        return None
+    return hashlib.sha1(head).hexdigest()
+
+
+def _line_start_before(f, pos: int) -> int:
+    """Offset of the start of the line containing byte position pos."""
+    while pos > 0:
+        step = min(4096, pos)
+        f.seek(pos - step)
+        idx = f.read(step).rfind(b"\n")
+        if idx >= 0:
+            return pos - step + idx + 1
+        pos -= step
+    return 0
+
 
 CODEX_GGG_PATTERN = re.compile(r"^\$Codex_Ent_Green_(?P<variant>.+?)_Name;?$", re.IGNORECASE)
 
@@ -599,12 +625,20 @@ class JournalParser:
             reserve_lvl = reserve_lvl.replace("$reserve_", "").rstrip(";").capitalize()
 
         # Check existing system
-        self.cursor.execute("SELECT first_visited, visit_count FROM systems WHERE system_address = ?", (sys_addr,))
+        self.cursor.execute("SELECT visit_count, last_visited FROM systems WHERE system_address = ?", (sys_addr,))
         row = self.cursor.fetchone()
 
+        # Only a jump is a new visit: Location is written on every game login.
+        # Re-reading an already recorded jump must not count it twice.
+        event = data.get("event")
+        is_new_jump = False
+        if event == "FSDJump":
+            self.cursor.execute("SELECT 1 FROM visits WHERE system_address = ? AND timestamp = ?", (sys_addr, timestamp))
+            is_new_jump = self.cursor.fetchone() is None
+
         if row:
-            first_visited = row["first_visited"] or timestamp
-            visit_count = (row["visit_count"] or 1) + (1 if data.get("event") == "FSDJump" else 0)
+            if event == "CarrierJump":
+                is_new_jump = timestamp > (row["last_visited"] or "")
             self.cursor.execute("""
                 UPDATE systems SET
                     star_system = COALESCE(?, star_system),
@@ -623,15 +657,15 @@ class JournalParser:
                     controlling_faction = COALESCE(NULLIF(?, ''), controlling_faction),
                     system_reserve = COALESCE(NULLIF(?, ''), system_reserve),
                     first_visited = COALESCE(first_visited, ?),
-                    last_visited = ?,
-                    visit_count = visit_count + 1,
+                    last_visited = CASE WHEN COALESCE(visit_count, 0) > 0 AND last_visited > ? THEN last_visited ELSE ? END,
+                    visit_count = MAX(COALESCE(visit_count, 0) + ?, 1),
                     is_external = 0
                 WHERE system_address = ?
             """, (
                 star_sys, pos_x, pos_y, pos_z, sol_dist, sol_dist, star_class,
                 pop, pop, allegiance, economy, sec_economy, govt, sec,
                 system_state, controlling_faction, reserve_lvl,
-                timestamp, timestamp, sys_addr
+                timestamp, timestamp, timestamp, 1 if is_new_jump else 0, sys_addr
             ))
         else:
             self.cursor.execute("""
@@ -649,7 +683,7 @@ class JournalParser:
             ))
 
         # Record visit timeline if FSDJump
-        if data.get("event") == "FSDJump":
+        if event == "FSDJump" and is_new_jump:
             jump_dist = data.get("JumpDist", 0)
             fuel = data.get("FuelUsed", 0)
             taxi = 1 if data.get("Taxi", False) else 0
@@ -1996,26 +2030,46 @@ class JournalParser:
 
         filename = path.name
 
-        self.cursor.execute("SELECT file_size, last_modified, last_line_offset FROM parsed_files WHERE filename = ?", (filename,))
+        self.cursor.execute("""
+            SELECT file_size, last_modified, last_line_offset, head_sig, gap_offset, tail_hashes
+            FROM parsed_files WHERE filename = ?
+        """, (filename,))
         row = self.cursor.fetchone()
 
         start_offset = 0
+        head_sig = None
+        old_gap = None
+        old_tail = []
         if row:
             if row["file_size"] == file_size and row["last_modified"] == last_mod:
                 # Already up to date
                 return
             start_offset = row["last_line_offset"] or 0
-            # If file was truncated or recreated, reset offset to start of file
-            if file_size < start_offset:
-                start_offset = 0
+            old_gap = row["gap_offset"]
+            old_tail = json.loads(row["tail_hashes"]) if row["tail_hashes"] else []
 
         # Non-blocking safe read: Open file in binary read-only mode for exact byte offsets.
         # To prevent race conditions with Elite Dangerous disk flushes, read line by line
         # ensuring any trailing incomplete line (missing newline) is NOT processed and offset is wound back.
         try:
             with open(filepath, "rb") as f:
-                if start_offset > 0:
-                    f.seek(start_offset)
+                head_sig = _journal_head_signature(f)
+                old_sig = row["head_sig"] if row else None
+                skip_hashes = set()
+                if (head_sig and old_sig and head_sig != old_sig) or file_size < start_offset:
+                    # File was rewritten or truncated: everything in it has to be read again
+                    start_offset, old_gap, old_tail = 0, None, []
+                elif old_gap is not None:
+                    f.seek(old_gap)
+                    if f.read(1) not in (b"", b"\x00"):
+                        # The writer filled the NUL gap below the saved offset
+                        start_offset = min(start_offset, _line_start_before(f, old_gap))
+                        skip_hashes = set(old_tail)
+                head_sig = head_sig or old_sig
+                covers_gap = old_gap is None or start_offset <= old_gap
+                new_gap = None
+                tail = []
+                f.seek(start_offset)
 
                 valid_bytes_processed = start_offset
                 while True:
@@ -2029,6 +2083,19 @@ class JournalParser:
                     if not raw_bytes.endswith(b"\n") and not raw_bytes.endswith(b"\r"):
                         # Incomplete line! Do NOT advance offset past line_start_pos
                         break
+
+                    nul_at = raw_bytes.find(b"\x00")
+                    if nul_at >= 0:
+                        if new_gap is None:
+                            new_gap = line_start_pos + nul_at
+                        raw_bytes = raw_bytes.replace(b"\x00", b"")
+                    if new_gap is not None or skip_hashes:
+                        line_hash = hashlib.sha1(raw_bytes).hexdigest()
+                        if new_gap is not None:
+                            tail.append(line_hash)
+                        if line_hash in skip_hashes:
+                            valid_bytes_processed = f.tell()
+                            continue
 
                     line = raw_bytes.decode("utf-8", errors="replace")
                     is_batch = getattr(self, "_in_batch_mode", False)
@@ -2086,6 +2153,10 @@ class JournalParser:
                     valid_bytes_processed = f.tell()
 
                 current_offset = valid_bytes_processed
+                if not covers_gap:
+                    # Appended past a gap that is still open: keep tracking it
+                    new_gap, tail = old_gap, old_tail + tail
+                tail = tail[-MAX_TAIL_HASHES:] if new_gap is not None else []
         except (PermissionError, OSError) as read_err:
             # If Elite Dangerous is holding an exclusive write/flush handle, don't crash or corrupt.
             # The next watcher cycle will safely pick it up.
@@ -2100,14 +2171,19 @@ class JournalParser:
 
         now_str = datetime.now().isoformat()
         self.cursor.execute("""
-            INSERT INTO parsed_files (filename, file_size, last_modified, parsed_at, last_line_offset)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO parsed_files (filename, file_size, last_modified, parsed_at, last_line_offset,
+                                      head_sig, gap_offset, tail_hashes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(filename) DO UPDATE SET
                 file_size = excluded.file_size,
                 last_modified = excluded.last_modified,
                 parsed_at = excluded.parsed_at,
-                last_line_offset = excluded.last_line_offset
-        """, (filename, file_size, last_mod, now_str, current_offset))
+                last_line_offset = excluded.last_line_offset,
+                head_sig = excluded.head_sig,
+                gap_offset = excluded.gap_offset,
+                tail_hashes = excluded.tail_hashes
+        """, (filename, file_size, last_mod, now_str, current_offset,
+              head_sig, new_gap, json.dumps(tail) if tail else None))
         self._batch_has_uncommitted = True
 
         if not is_batch:

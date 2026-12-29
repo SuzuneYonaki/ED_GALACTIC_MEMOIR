@@ -197,8 +197,25 @@ def setup_webview_capture_flags(stream_mode=False):
             "--disable-gpu-sandbox",
         ])
 
+    # Arguments the user set are kept. A restarted app inherits what we wrote last
+    # time, so start again from the user's own value (stream mode may be off now).
+    user_args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+    if user_args and user_args == os.environ.get("ED_WEBVIEW2_APPLIED_ARGS"):
+        user_args = os.environ.get("ED_WEBVIEW2_USER_ARGS", "")
+    os.environ["ED_WEBVIEW2_USER_ARGS"] = user_args
+
+    # Chromium honors only one --disable-features, so both feature lists are merged
+    features, others = [], []
+    for tok in user_args.split() + flags:
+        if tok.startswith("--disable-features="):
+            features += [f for f in tok.split("=", 1)[1].split(",") if f and f not in features]
+        elif tok not in others:
+            others.append(tok)
+    flags = ["--disable-features=" + ",".join(features)] + others
+
     new_args_str = " ".join(flags)
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = new_args_str
+    os.environ["ED_WEBVIEW2_APPLIED_ARGS"] = new_args_str
     log_msg(f"[WebView2 Capture Flags] {new_args_str}")
 
     if os.name == "nt":

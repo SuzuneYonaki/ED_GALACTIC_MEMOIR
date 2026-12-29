@@ -141,7 +141,8 @@ def test_region_endpoints_and_systems_enrichment(region_client):
 
     r_col = client.get("/api/systems", params={"region_id": 18, "sector": "Col 285 Sector"})
     assert r_col.status_code == 200
-    assert {s["system_address"] for s in r_col.json()["systems"]} == {102, 103, 105}
+    # 105 is an unvisited external-cache system, which the list leaves out
+    assert {s["system_address"] for s in r_col.json()["systems"]} == {102, 103}
 
     r_named = client.get("/api/systems", params={"region_id": 18, "sector_named_only": "true"})
     assert r_named.status_code == 200

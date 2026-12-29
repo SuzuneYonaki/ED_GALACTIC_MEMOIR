@@ -74,8 +74,8 @@ def test_switch_mode_api_validation_and_spawn(monkeypatch):
 
 
 def test_switch_mode_ui_and_i18n_wiring():
-    header = Path("app/ui/components/header.html").read_text(encoding="utf-8")
-    assert 'id="btn-switch-app-mode"' in header
+    modals = Path("app/ui/components/modals.html").read_text(encoding="utf-8")
+    assert 'id="btn-switch-app-mode"' in modals
 
     app_js = Path("app/ui/js/app.js").read_text(encoding="utf-8")
     assert "/api/app_mode" in app_js

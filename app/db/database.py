@@ -274,6 +274,16 @@ def init_db(conn=None, force: bool = False):
         last_line_offset INTEGER DEFAULT 0
     );
     """)
+    # Rewrite / NUL-gap tracking for journals changed underneath the parser
+    for col_def in [
+        ("head_sig", "TEXT"),
+        ("gap_offset", "INTEGER"),
+        ("tail_hashes", "TEXT"),
+    ]:
+        try:
+            cursor.execute(f"ALTER TABLE parsed_files ADD COLUMN {col_def[0]} {col_def[1]};")
+        except Exception:
+            pass
 
     # Celestial body bookmarks and markdown notes table
     cursor.execute("""
