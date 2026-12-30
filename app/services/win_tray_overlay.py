@@ -8,6 +8,8 @@ import threading
 from pathlib import Path
 from typing import Callable, Optional
 
+from app.services import window_placement as wp
+
 if os.name == "nt":
     import ctypes
     from ctypes import wintypes
@@ -24,6 +26,8 @@ if os.name == "nt":
     user32.SetWindowPos.restype = wintypes.BOOL
     user32.GetDpiForWindow.argtypes = [wintypes.HWND]
     user32.GetDpiForWindow.restype = ctypes.c_uint
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetWindowRect.restype = wintypes.BOOL
     GWL_EXSTYLE = -20
     WS_EX_TRANSPARENT = 0x00000020
     HWND_TOPMOST = -1
@@ -82,13 +86,101 @@ def _window_scale(form) -> float:
         return 1.0
 
 
+def _screens():
+    import System.Windows.Forms as WinForms
+
+    def rect(r):
+        return wp.Rect(int(r.X), int(r.Y), int(r.Width), int(r.Height))
+
+    return [
+        wp.Monitor(str(s.DeviceName), rect(s.Bounds), rect(s.WorkingArea), bool(s.Primary))
+        for s in WinForms.Screen.AllScreens
+    ]
+
+
+def _form_rect(form) -> "wp.Rect":
+    return wp.Rect(int(form.Left), int(form.Top), int(form.Width), int(form.Height))
+
+
+def _frame_insets(form):
+    """Invisible resize border around the window (left, top, right, bottom)."""
+    try:
+        if form.Height == form.ClientSize.Height:  # borderless overlay
+            return wp.NO_INSETS
+        hwnd = wintypes.HWND(int(form.Handle.ToInt64()))
+        outer, shown = wintypes.RECT(), wintypes.RECT()
+        DWMWA_EXTENDED_FRAME_BOUNDS = 9
+        if not user32.GetWindowRect(hwnd, ctypes.byref(outer)):
+            return wp.NO_INSETS
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(
+            hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(shown), ctypes.sizeof(shown)
+        ) != 0:
+            return wp.NO_INSETS
+        insets = (shown.left - outer.left, shown.top - outer.top,
+                  outer.right - shown.right, outer.bottom - shown.bottom)
+        return insets if all(0 <= v <= 64 for v in insets) else wp.NO_INSETS
+    except Exception:
+        return wp.NO_INSETS
+
+
+def current_monitor_id(win) -> str:
+    """Identifier of the monitor the window is on ('' when it cannot be told)."""
+    try:
+        form = getattr(win, "native", None)
+        if os.name != "nt" or form is None:
+            return ""
+        import clr
+        clr.AddReference("System.Windows.Forms")
+        return wp.monitor_of(_screens(), _form_rect(form)).id
+    except Exception:
+        return ""
+
+
+def watch_window_drag(win, on_drag_end: Callable) -> None:
+    """Calls on_drag_end(monitors, start_rect, end_rect, insets) after a manual move or resize.
+
+    Programmatic SetWindowPos calls do not raise these WinForms events.
+    """
+    if os.name != "nt" or win is None:
+        return
+
+    def _attach():
+        import clr
+        clr.AddReference("System.Windows.Forms")
+        import System.Windows.Forms as WinForms
+
+        form = getattr(win, "native", None)
+        if form is None:
+            return
+        began = {}
+
+        def _begin(sender, args):
+            began["rect"] = _form_rect(form)
+
+        def _end(sender, args):
+            start = began.pop("rect", None)
+            if start is None or form.WindowState != WinForms.FormWindowState.Normal:
+                return
+            try:
+                on_drag_end(_screens(), start, _form_rect(form), _frame_insets(form))
+            except Exception:
+                pass
+
+        form.ResizeBegin += _begin
+        form.ResizeEnd += _end
+
+    _run_on_ui_thread(win, _attach)
+
+
 def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
-                      client_height=None, dpr: float = 1.0, restore: bool = False) -> bool:
+                      client_height=None, dpr: float = 1.0, restore: bool = False,
+                      placement: Optional[dict] = None) -> bool:
     """The one place that moves or resizes the app window. Never takes focus.
 
     x / y are physical screen pixels, width / height logical pixels, client_height
     CSS pixels (dpr = window.devicePixelRatio). Omitted values are left as they are.
     A maximized or minimized window is left alone unless restore is set.
+    With an enabled placement (and no x / y), the position comes from its anchor.
     """
     if os.name != "nt" or win is None:
         return False
@@ -118,7 +210,15 @@ def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
 
         flags = SWP_NOZORDER | SWP_NOACTIVATE
         new_x, new_y = x, y
-        if x is None or y is None:
+        if (x is None or y is None) and placement and placement.get("enabled"):
+            monitor = wp.select_monitor(_screens(), placement["monitor"])
+            minimum = form.MinimumSize
+            new_x, new_y, new_w, new_h = wp.place(
+                wp.reference_area(monitor, placement["area"]), placement["anchor"],
+                (new_w, new_h), (placement["offset_x"], placement["offset_y"]),
+                (minimum.Width, minimum.Height), _frame_insets(form),
+            )
+        if new_x is None or new_y is None:
             flags |= SWP_NOMOVE
             new_x = new_y = 0
         user32.SetWindowPos(
@@ -139,6 +239,8 @@ class WindowStyleController:
         self.is_pinned: bool = False
         self.is_overlay: bool = False
         self._saved_min_size = None
+        # Called on the UI thread once the overlay has been applied
+        self.on_overlay_applied: Optional[Callable[[], None]] = None
 
     def _log(self, msg: str):
         if self._log_fn:
@@ -237,6 +339,8 @@ class WindowStyleController:
                             pass
 
                     threading.Timer(0.15, lambda: _run_on_ui_thread(self._win, _reassert_topmost)).start()
+                    if self.on_overlay_applied is not None:
+                        self.on_overlay_applied()
                 else:
                     hwnd_val = int(form.Handle.ToInt64())
                     hwnd = wintypes.HWND(hwnd_val)

@@ -2734,6 +2734,31 @@ class WindowResizeRequest(BaseModel):
     height: int = 640
 
 
+class WindowPlacementRequest(BaseModel):
+    enabled: Optional[bool] = None
+    anchor: Optional[str] = None
+    offset_x: Optional[int] = None
+    offset_y: Optional[int] = None
+    area: Optional[str] = None
+    snap: Optional[int] = None
+
+
+@app.post("/api/window/placement")
+def window_placement_endpoint(req: WindowPlacementRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_placement")
+    if callable(fn):
+        return fn({k: v for k, v in req.model_dump().items() if v is not None})
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/placement/apply")
+def window_placement_apply_endpoint():
+    fn = WINDOW_CONTROL_HOOKS.get("apply_placement")
+    if callable(fn):
+        return fn()
+    return {"ok": False, "error": "Window hook not attached"}
+
+
 @app.post("/api/window/pin")
 def window_pin_endpoint(req: WindowPinRequest):
     fn = WINDOW_CONTROL_HOOKS.get("set_pin")

@@ -7812,6 +7812,9 @@ async function syncWindowPrefsFromBackend() {
       if (typeof prefs.overlay === 'boolean') {
         setLiveOverlayUI(prefs.overlay);
       }
+      if (prefs.placement) {
+        setWindowPlacementUI(prefs.placement);
+      }
     }
   } catch (e) {}
 }
@@ -7829,7 +7832,84 @@ function sendWindowControl(endpoint, pyMethodName, payload, pyArgs) {
   });
 }
 
+// Shows the saved window placement (also called from Python after a manual drag)
+function setWindowPlacementUI(placement) {
+  if (!placement) return;
+  const cbPin = document.getElementById('cb-setting-live-pin');
+  if (cbPin) cbPin.checked = Boolean(placement.enabled);
+  const body = document.getElementById('live-pin-options-body');
+  if (body) {
+    body.classList.toggle('is-disabled', !placement.enabled);
+    body.querySelectorAll('button, select, input').forEach((el) => { el.disabled = !placement.enabled; });
+  }
+  document.querySelectorAll('[data-pin-anchor]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-pin-anchor') === placement.anchor);
+  });
+  [
+    ['setting-live-pin-area', placement.area],
+    ['setting-live-pin-offset-x', placement.offset_x],
+    ['setting-live-pin-offset-y', placement.offset_y],
+    ['setting-live-snap-grid', placement.snap]
+  ].forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el && value !== undefined) el.value = String(value);
+  });
+}
+if (typeof window !== 'undefined') window.setWindowPlacementUI = setWindowPlacementUI;
+
+async function changeWindowPlacement(patch) {
+  try {
+    let res = null;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.set_window_placement === 'function') {
+      res = await api.set_window_placement(patch);
+    } else {
+      const r = await fetch('/api/window/placement', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (r.ok) res = await r.json();
+    }
+    if (res && res.placement) setWindowPlacementUI(res.placement);
+  } catch (e) {}
+}
+
+function initWindowPlacementUI() {
+  const cbPin = document.getElementById('cb-setting-live-pin');
+  if (!cbPin || cbPin.dataset.bound) return;
+  cbPin.dataset.bound = '1';
+  cbPin.addEventListener('change', () => changeWindowPlacement({ enabled: Boolean(cbPin.checked) }));
+
+  document.querySelectorAll('[data-pin-anchor]').forEach((btn) => {
+    btn.addEventListener('click', () => changeWindowPlacement({ anchor: btn.getAttribute('data-pin-anchor') }));
+  });
+
+  [
+    ['setting-live-pin-area', 'area', (v) => v],
+    ['setting-live-pin-offset-x', 'offset_x', (v) => parseInt(v, 10) || 0],
+    ['setting-live-pin-offset-y', 'offset_y', (v) => parseInt(v, 10) || 0],
+    ['setting-live-snap-grid', 'snap', (v) => parseInt(v, 10) || 0]
+  ].forEach(([id, key, parse]) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => changeWindowPlacement({ [key]: parse(el.value) }));
+  });
+
+  document.getElementById('btn-live-pin-apply-now')?.addEventListener('click', () => {
+    sendWindowControl('/api/window/placement/apply', 'apply_window_placement', {}, []);
+  });
+
+  // The saved settings may already be shown (pywebviewready) or still be on their way
+  const body = document.getElementById('live-pin-options-body');
+  body?.querySelectorAll('button, select, input').forEach((el) => { el.disabled = !cbPin.checked; });
+  const api = window.pywebview && window.pywebview.api;
+  if (api && typeof api.get_window_prefs === 'function') {
+    api.get_window_prefs().then((prefs) => setWindowPlacementUI(prefs && prefs.placement)).catch(() => {});
+  }
+}
+
 function initWindowControlsUI() {
+  initWindowPlacementUI();
   const btnPin = document.getElementById('btn-pin-top');
   if (btnPin && !btnPin.dataset.bound) {
     btnPin.dataset.bound = '1';

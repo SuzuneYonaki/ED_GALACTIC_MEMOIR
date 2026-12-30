@@ -168,6 +168,60 @@
               </label>
             </div>
 
+            <!-- Window Placement & Grid Snap (LIVE Mode) -->
+            <div class="live-placement-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div>
+                  <div style="font-size: 0.8rem; font-weight: bold; color: var(--ed-cyan);" data-i18n="settings_live_pin_title">📌 ウィンドウ位置の固定 (LIVE)</div>
+                  <div style="font-size: 0.7rem; color: var(--text-secondary);" data-i18n="settings_live_pin_desc">オーバーレイ開始時やサイズ変更時に、指定したアンカー位置へウィンドウを固定します。</div>
+                </div>
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.78rem; color: var(--ed-cyan); font-weight: bold;">
+                  <input type="checkbox" id="cb-setting-live-pin" style="accent-color: var(--ed-cyan); cursor: pointer;">
+                  <span data-i18n="settings_live_pin_enable">有効にする</span>
+                </label>
+              </div>
+
+              <div id="live-pin-options-body" class="live-pin-options is-disabled">
+                <div style="font-size: 0.72rem; color: var(--text-secondary);" data-i18n="settings_live_pin_anchor_label">固定位置 (アンカー):</div>
+                <div class="live-pin-anchor-grid">
+                  <button type="button" class="view-btn active" data-pin-anchor="top-left" data-i18n="pin_anchor_tl">↖ 左上</button>
+                  <button type="button" class="view-btn" data-pin-anchor="top-center" data-i18n="pin_anchor_tc">↑ 中央上</button>
+                  <button type="button" class="view-btn" data-pin-anchor="top-right" data-i18n="pin_anchor_tr">↗ 右上</button>
+                  <button type="button" class="view-btn" data-pin-anchor="middle-left" data-i18n="pin_anchor_ml">← 左中</button>
+                  <button type="button" class="view-btn" data-pin-anchor="center" data-i18n="pin_anchor_mc">┼ 中央</button>
+                  <button type="button" class="view-btn" data-pin-anchor="middle-right" data-i18n="pin_anchor_mr">→ 右中</button>
+                  <button type="button" class="view-btn" data-pin-anchor="bottom-left" data-i18n="pin_anchor_bl">↙ 左下</button>
+                  <button type="button" class="view-btn" data-pin-anchor="bottom-center" data-i18n="pin_anchor_bc">↓ 中央下</button>
+                  <button type="button" class="view-btn" data-pin-anchor="bottom-right" data-i18n="pin_anchor_br">↘ 右下</button>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 0.74rem; color: var(--text-secondary);" data-i18n="settings_live_pin_bounds_label">基準領域:</span>
+                    <select id="setting-live-pin-area" class="sort-select" style="font-size: 0.74rem; padding: 3px 6px;">
+                      <option value="workarea" data-i18n="opt_live_pin_workarea">作業領域（タスクバーを除く）</option>
+                      <option value="screen" data-i18n="opt_live_pin_fullscreen">画面全体</option>
+                    </select>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 0.74rem; color: var(--text-secondary);" data-i18n="settings_live_pin_offset_label">余白 (px):</span>
+                    <label style="font-size: 0.72rem; color: var(--text-secondary);">X <input type="number" id="setting-live-pin-offset-x" class="search-input" value="0" step="5" style="width: 64px; padding: 2px 4px; font-size: 0.74rem; text-align: right;"></label>
+                    <label style="font-size: 0.72rem; color: var(--text-secondary);">Y <input type="number" id="setting-live-pin-offset-y" class="search-input" value="0" step="5" style="width: 64px; padding: 2px 4px; font-size: 0.74rem; text-align: right;"></label>
+                  </div>
+                  <button type="button" id="btn-live-pin-apply-now" class="view-btn" style="font-size: 0.74rem; border-color: var(--ed-cyan); color: var(--ed-cyan);" data-i18n="settings_live_pin_apply_btn">📍 今すぐこの位置へ移動</button>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border-color); flex-wrap: wrap;">
+                <span style="font-size: 0.74rem; color: var(--text-secondary);" data-i18n="settings_live_snap_label">ドラッグ終了時のスナップ:</span>
+                <select id="setting-live-snap-grid" class="sort-select" style="font-size: 0.74rem; padding: 3px 6px;">
+                  <option value="0" data-i18n="opt_live_snap_off">オフ</option>
+                  <option value="5" data-i18n="opt_live_snap_5">5 px</option>
+                  <option value="10" data-i18n="opt_live_snap_10">10 px</option>
+                </select>
+              </div>
+            </div>
+
             <!-- Close Button Behavior (LIVE Mode) -->
             <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
               <div>

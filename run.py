@@ -309,7 +309,11 @@ def main():
         # Create Desktop Window with pywebview using dedicated cache directory
         # Keep window reference outside _WindowApi so pywebview never reflects
         # window.native (WinForms/WebView2 COM) into JS.
-        from app.services.win_tray_overlay import WindowStyleController, WinTrayIcon, set_window_bounds
+        from app.services.win_tray_overlay import (
+            WindowStyleController, WinTrayIcon, set_window_bounds,
+            current_monitor_id, watch_window_drag,
+        )
+        from app.services import window_placement
         from app.server.api import WINDOW_CONTROL_HOOKS
 
         _window_holder = {"window": None}
@@ -339,7 +343,54 @@ def main():
                 pass
 
         _load_win_prefs()
+        _win_state["placement"] = window_placement.load_placement(_win_prefs_file, APP_MODE)
         _tray_holder = {"tray": None}
+
+        def _save_placement():
+            try:
+                window_placement.save_placement(_win_prefs_file, APP_MODE, _win_state["placement"])
+            except Exception as exc:
+                log_msg(f"[WindowPlacement Error] {exc!r}")
+
+        def _apply_placement(restore: bool = False):
+            if APP_MODE != "live" or not _win_state["placement"]["enabled"]:
+                return
+            try:
+                set_window_bounds(_window_holder.get("window"),
+                                  placement=_win_state["placement"], restore=restore)
+            except Exception as exc:
+                log_msg(f"[WindowPlacement Error] {exc!r}")
+
+        _style_ctrl.on_overlay_applied = _apply_placement
+
+        def _push_placement_to_ui():
+            win = _window_holder.get("window")
+            if win is None:
+                return
+            import json as _json
+            try:
+                win.evaluate_js(
+                    "if (typeof window.setWindowPlacementUI === 'function') "
+                    f"window.setWindowPlacementUI({_json.dumps(_win_state['placement'])});"
+                )
+            except Exception:
+                pass
+
+        def _on_drag_end(monitors, start, end, insets):
+            # The overlay is click-through, so it cannot be dragged
+            if _style_ctrl.is_overlay:
+                return
+            result = window_placement.drag_end(_win_state["placement"], monitors, start, end, insets)
+            if result is None:
+                return
+            updated, rect = result
+            if updated is not None:
+                _win_state["placement"] = updated
+                _save_placement()
+                # evaluate_js waits for the UI thread, which is the one running this
+                threading.Thread(target=_push_placement_to_ui, daemon=True).start()
+            if rect is not None:
+                set_window_bounds(_window_holder.get("window"), x=rect.x, y=rect.y)
 
         def _restore_from_tray():
             win = _window_holder.get("window")
@@ -436,7 +487,8 @@ def main():
                 def _resize_async():
                     time.sleep(0.04)
                     try:
-                        set_window_bounds(_window_holder.get("window"), **bounds)
+                        set_window_bounds(_window_holder.get("window"),
+                                          placement=_win_state["placement"], **bounds)
                     except Exception as exc:
                         log_msg(f"[WindowBounds Error] {exc!r}")
 
@@ -476,14 +528,42 @@ def main():
                     "close_behavior": _win_state["close_behavior"],
                     "pinned": _style_ctrl.is_pinned,
                     "overlay": _style_ctrl.is_overlay,
+                    "placement": dict(_win_state["placement"]),
                 }
+
+            def set_window_placement(self, patch: dict):
+                if APP_MODE != "live" or not isinstance(patch, dict):
+                    return {"ok": False}
+                updated = window_placement.apply_patch(_win_state["placement"], patch)
+                # The snap step only matters at the end of a drag: it never moves the window
+                moves = any(key != "snap" for key in patch)
+                if moves:
+                    monitor = current_monitor_id(_window_holder.get("window"))
+                    updated["monitor"] = monitor or updated["monitor"]
+                _win_state["placement"] = updated
+                _save_placement()
+                if moves:
+                    _apply_placement()
+                return {"ok": True, "placement": dict(updated)}
+
+            def apply_window_placement(self):
+                """The "move there now" button: also brings back a maximized window."""
+                if APP_MODE != "live":
+                    return {"ok": False}
+                monitor = current_monitor_id(_window_holder.get("window"))
+                if monitor:
+                    _win_state["placement"]["monitor"] = monitor
+                    _save_placement()
+                _apply_placement(restore=True)
+                return {"ok": True}
 
             def resize_window(self, width: int, height: int):
                 win = _window_holder.get("window")
                 w = max(500, int(width))
                 h = max(160, int(height))
                 try:
-                    set_window_bounds(win, width=w, height=h, restore=True)
+                    set_window_bounds(win, width=w, height=h, restore=True,
+                                      placement=_win_state["placement"])
                 except Exception as exc:
                     log_msg(f"[WindowBounds Error] {exc!r}")
                 return {"ok": True, "width": w, "height": h}
@@ -494,6 +574,8 @@ def main():
         WINDOW_CONTROL_HOOKS["set_close_behavior"] = window_api.set_close_behavior
         WINDOW_CONTROL_HOOKS["get_prefs"] = window_api.get_window_prefs
         WINDOW_CONTROL_HOOKS["resize_window"] = window_api.resize_window
+        WINDOW_CONTROL_HOOKS["set_placement"] = window_api.set_window_placement
+        WINDOW_CONTROL_HOOKS["apply_placement"] = window_api.apply_window_placement
         if is_ready:
             is_live_mode = (APP_MODE == "live")
             win_title = (
@@ -513,6 +595,8 @@ def main():
             )
             _window_holder["window"] = window
             _style_ctrl.attach_window(window)
+            if is_live_mode:
+                window.events.shown += lambda: watch_window_drag(window, _on_drag_end)
         else:
             # Fallback error screen if server failed to start
             error_html = """
