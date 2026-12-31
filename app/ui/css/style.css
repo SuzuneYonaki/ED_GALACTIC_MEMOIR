@@ -4787,6 +4787,13 @@ body.live-overlay-active .system-header-bar {
 body.live-overlay-active .map-content-area {
   padding: 6px 8px !important;
 }
+/* Full-height placeholders would stop the overlay from shrinking to its content */
+body.live-overlay-active .jump-status-placeholder,
+body.live-overlay-active .unvisited-system-placeholder {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 8px !important;
+}
 
 .dss-route-strip {
   display: none;

@@ -108,6 +108,24 @@ def save_placement(path: Path, mode: str, placement: dict) -> None:
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def overlay_max_height(current: int, fitted: bool, expanded: int) -> int:
+    """Height limit of the overlay, from the window as it was when the overlay started.
+
+    A window that had auto-shrunk to its content gets back the height it last had
+    before shrinking; otherwise its own height is the limit.
+    """
+    return max(current, expanded) if fitted else current
+
+
+def overlay_fit_height(target: int, minimum: int, maximum: int, current: int, dead_band: int) -> int:
+    """Overlay height for content `target` tall. A shrink within dead_band is ignored."""
+    maximum = max(minimum, maximum)
+    height = max(minimum, min(target, maximum))
+    if 0 < current - height <= dead_band and current <= maximum:
+        return current
+    return height
+
+
 def select_monitor(monitors: Sequence[Monitor], monitor_id: str) -> Monitor:
     """The saved monitor, or the primary one when it is not connected."""
     for mon in monitors:

@@ -7642,6 +7642,8 @@ function initGalacticExtremes() {
 let liveWindowFitTimer = null;
 let liveExpandedWindowHeight = 680;
 let lastLiveRequestedHeight = null;
+let liveOverlayShrinkTimer = null;
+const LIVE_OVERLAY_SHRINK_DELAY_MS = 450;
 
 function isAnyModalOpenForLiveFit() {
   const overlays = document.querySelectorAll('.modal-overlay, .modal');
@@ -7665,15 +7667,19 @@ function syncLiveWindowHeight() {
   const viewClosed = !state.currentView;
   const modalOpen = isAnyModalOpenForLiveFit();
   const overlayActive = document.body.classList.contains('live-overlay-active');
-  // Side panes are hidden in the overlay, so their state does not matter there
-  const panesClosed = overlayActive || (panes.left && panes.right);
+  const panesClosed = panes.left && panes.right;
+
+  if (overlayActive) {
+    fitLiveOverlayHeight(api, modalOpen);
+    return;
+  }
 
   if (viewClosed && panesClosed && !modalOpen) {
-    if (!overlayActive && window.outerHeight && window.outerHeight >= 440) {
+    if (window.outerHeight && window.outerHeight >= 440) {
       liveExpandedWindowHeight = window.outerHeight;
     }
     // The window must end where the lowest visible block ends. The title bar and
-    // borders (none in the overlay) are added by the Python side.
+    // borders are added by the Python side.
     let contentH = 0;
     [
       document.getElementById('center-header-collapsible'),
@@ -7687,7 +7693,7 @@ function syncLiveWindowHeight() {
     // Addon panels sit below the main area, when an addon shows any
     contentH += document.getElementById('addon-panels')?.offsetHeight || 0;
 
-    const targetH = Math.max(overlayActive ? 60 : 120, Math.ceil(contentH));
+    const targetH = Math.max(120, Math.ceil(contentH));
     lastLiveRequestedHeight = null;
     if (Math.abs(window.innerHeight - targetH) > 1 && typeof api.set_client_height === 'function') {
       api.set_client_height(targetH, window.devicePixelRatio || 1);
@@ -7701,6 +7707,53 @@ function syncLiveWindowHeight() {
       }
     }
   }
+}
+
+// Height the overlay needs for what it shows. The view area is measured by its
+// children, not by its own box, so that it can also shrink.
+function liveOverlayContentHeight() {
+  let contentH = 0;
+  const header = document.getElementById('center-header-collapsible');
+  if (header && header.offsetHeight > 0) contentH = header.getBoundingClientRect().bottom;
+  const view = document.getElementById('map-content');
+  if (state.currentView && view && view.offsetHeight > 0) {
+    const top = view.getBoundingClientRect().top;
+    let inner = 0;
+    Array.from(view.children).forEach((child) => {
+      const box = child.getBoundingClientRect();
+      if (box.height <= 0) return;
+      const margin = parseFloat(window.getComputedStyle(child).marginBottom) || 0;
+      inner = Math.max(inner, box.bottom + margin - top + view.scrollTop);
+    });
+    if (inner > 0) {
+      const padding = parseFloat(window.getComputedStyle(view).paddingBottom) || 0;
+      contentH = Math.max(contentH, top + inner + padding);
+    }
+  }
+  if (contentH <= 0) return 0;
+  return Math.ceil(contentH + (document.getElementById('addon-panels')?.offsetHeight || 0));
+}
+
+// Asks for the content height; the Python side keeps it within the frame the
+// overlay started with. Growing is immediate, shrinking waits for things to settle.
+function fitLiveOverlayHeight(api, modalOpen, settled = false) {
+  if (typeof api.set_client_height !== 'function') return;
+  const contentH = modalOpen ? window.screen.height : liveOverlayContentHeight();
+  if (contentH <= 0) return;
+  const targetH = Math.max(60, contentH);
+  clearTimeout(liveOverlayShrinkTimer);
+  liveOverlayShrinkTimer = null;
+  if (Math.abs(window.innerHeight - targetH) <= 1) return;
+  if (targetH < window.innerHeight && !settled) {
+    liveOverlayShrinkTimer = setTimeout(() => {
+      liveOverlayShrinkTimer = null;
+      if (document.body.classList.contains('live-overlay-active')) {
+        fitLiveOverlayHeight(api, isAnyModalOpenForLiveFit(), true);
+      }
+    }, LIVE_OVERLAY_SHRINK_DELAY_MS);
+    return;
+  }
+  api.set_client_height(targetH, window.devicePixelRatio || 1);
 }
 
 function scheduleLiveWindowFit(delayMs = 80) {
@@ -7719,6 +7772,20 @@ if (typeof window !== 'undefined') {
     if (headerBox && typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(() => scheduleLiveWindowFit(80)).observe(headerBox);
     }
+    // The overlay also follows content that arrives later (view rows, async views,
+    // addon panels). It only reacts when the measured height has changed.
+    let polledHeight = 0;
+    setInterval(() => {
+      if (!document.body.classList.contains('live-overlay-active')) {
+        polledHeight = 0;
+        return;
+      }
+      const height = liveOverlayContentHeight();
+      if (height !== polledHeight) {
+        polledHeight = height;
+        scheduleLiveWindowFit(80);
+      }
+    }, 500);
     // Entering the overlay removes the window frame: fit again once that happened
     window.addEventListener('resize', () => {
       if (document.body.classList.contains('live-overlay-active')) scheduleLiveWindowFit(120);
@@ -7787,6 +7854,12 @@ function setLiveOverlayUI(enabled) {
   const btnOverlay = document.getElementById('btn-live-overlay');
   if (btnOverlay) btnOverlay.classList.toggle('active', flag);
   if (typeof scheduleLiveWindowFit === 'function') scheduleLiveWindowFit(80);
+  if (!flag) {
+    clearTimeout(liveOverlayShrinkTimer);
+    liveOverlayShrinkTimer = null;
+    // Fit once more after the previous window rectangle is back
+    setTimeout(() => scheduleLiveWindowFit(80), 400);
+  }
 }
 if (typeof window !== 'undefined') window.setLiveOverlayUI = setLiveOverlayUI;
 

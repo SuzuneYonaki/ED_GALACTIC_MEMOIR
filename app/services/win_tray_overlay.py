@@ -41,6 +41,12 @@ if os.name == "nt":
 
 # Lowest window height (logical px) while the overlay is on
 OVERLAY_MIN_HEIGHT = 60
+# Shrinks of up to this much (logical px) are not worth moving the overlay for
+OVERLAY_DEAD_BAND = 12
+# A window at least this tall (logical px) counts as expanded, not fitted to its header
+EXPANDED_MIN_HEIGHT = 440
+# Height the LIVE window is created with (logical px)
+DEFAULT_EXPANDED_HEIGHT = 640
 
 
 def _run_on_ui_thread(win, fn: Callable[[], None]):
@@ -174,13 +180,18 @@ def watch_window_drag(win, on_drag_end: Callable) -> None:
 
 def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
                       client_height=None, dpr: float = 1.0, restore: bool = False,
-                      placement: Optional[dict] = None) -> bool:
+                      placement: Optional[dict] = None, outer=None,
+                      max_height: Optional[int] = None,
+                      on_resize: Optional[Callable[[int, float], None]] = None) -> bool:
     """The one place that moves or resizes the app window. Never takes focus.
 
     x / y are physical screen pixels, width / height logical pixels, client_height
     CSS pixels (dpr = window.devicePixelRatio). Omitted values are left as they are.
     A maximized or minimized window is left alone unless restore is set.
     With an enabled placement (and no x / y), the position comes from its anchor.
+    outer is a (width, height) in physical pixels. max_height (physical) marks an
+    overlay fit: the height is kept within it and nothing happens if nothing changes.
+    on_resize(old_height, scale) is called before the height changes.
     """
     if os.name != "nt" or win is None:
         return False
@@ -207,6 +218,13 @@ def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
             new_h = logical_to_physical(height, scale)
         else:
             new_h = form.Height
+        if outer is not None:
+            new_w, new_h = outer
+        if max_height is not None:
+            new_h = wp.overlay_fit_height(
+                new_h, form.MinimumSize.Height, max_height, form.Height,
+                logical_to_physical(OVERLAY_DEAD_BAND, scale),
+            )
 
         flags = SWP_NOZORDER | SWP_NOACTIVATE
         new_x, new_y = x, y
@@ -218,6 +236,11 @@ def set_window_bounds(win, *, x=None, y=None, width=None, height=None,
                 (new_w, new_h), (placement["offset_x"], placement["offset_y"]),
                 (minimum.Width, minimum.Height), _frame_insets(form),
             )
+        if max_height is not None and (new_w, new_h) == (form.Width, form.Height) and (
+                new_x is None or new_y is None or (new_x, new_y) == (form.Left, form.Top)):
+            return
+        if on_resize is not None and new_h != form.Height:
+            on_resize(form.Height, scale)
         if new_x is None or new_y is None:
             flags |= SWP_NOMOVE
             new_x = new_y = 0
@@ -239,6 +262,13 @@ class WindowStyleController:
         self.is_pinned: bool = False
         self.is_overlay: bool = False
         self._saved_min_size = None
+        # The window as it was before the overlay: (rect, was_maximized)
+        self._saved_frame = None
+        # Overlay height limit in physical pixels (None while the overlay is off)
+        self.max_height: Optional[int] = None
+        # True while the normal window has auto-shrunk to its content
+        self._fitted = False
+        self._expanded_height: Optional[int] = None
         # Called on the UI thread once the overlay has been applied
         self.on_overlay_applied: Optional[Callable[[], None]] = None
 
@@ -251,6 +281,45 @@ class WindowStyleController:
 
     def attach_window(self, win):
         self._win = win
+
+    def note_fit(self, old_height: int, scale: float):
+        """The normal window is about to be fitted to its content."""
+        if not self._fitted and old_height >= logical_to_physical(EXPANDED_MIN_HEIGHT, scale):
+            self._expanded_height = old_height
+        self._fitted = True
+
+    def note_expanded(self):
+        """The user or the app gave the window a height of its own."""
+        self._fitted = False
+
+    def _save_frame(self, form, WinForms):
+        """Remembers the window before the overlay and takes its height as the limit."""
+        if self._saved_frame is not None:
+            return
+        maximized = form.WindowState == WinForms.FormWindowState.Maximized
+        if maximized:
+            # A maximized window cannot be resized: overlay the work area instead
+            area = wp.monitor_of(_screens(), _form_rect(form)).work
+            form.WindowState = WinForms.FormWindowState.Normal
+            rect = _form_rect(form)
+        else:
+            area = rect = _form_rect(form)
+        self._saved_frame = (rect, maximized)
+        expanded = self._expanded_height or logical_to_physical(
+            DEFAULT_EXPANDED_HEIGHT, _window_scale(form))
+        self.max_height = wp.overlay_max_height(area.h, self._fitted and not maximized, expanded)
+        if maximized:
+            set_window_bounds(self._win, x=area.x, y=area.y, outer=(area.w, area.h))
+
+    def _restore_frame(self, form, WinForms):
+        if self._saved_frame is None:
+            return
+        rect, maximized = self._saved_frame
+        self._saved_frame = None
+        self.max_height = None
+        set_window_bounds(self._win, x=rect.x, y=rect.y, outer=(rect.w, rect.h))
+        if maximized:
+            form.WindowState = WinForms.FormWindowState.Maximized
 
     def set_always_on_top(self, enabled: bool) -> bool:
         self.is_pinned = bool(enabled)
@@ -297,6 +366,7 @@ class WindowStyleController:
                 if self.is_overlay:
                     if form.WindowState == WinForms.FormWindowState.Minimized:
                         form.WindowState = WinForms.FormWindowState.Normal
+                    self._save_frame(form, WinForms)
                     form.ShowInTaskbar = False
                     form.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
                     # The overlay is only as tall as its content, below the normal minimum
@@ -358,8 +428,9 @@ class WindowStyleController:
                         wintypes.HWND(int(form.Handle.ToInt64())),
                         wintypes.HWND(z_after),
                         0, 0, 0, 0,
-                        SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED,
                     )
+                    self._restore_frame(form, WinForms)
                     self._log(f"[WindowStyle] Overlay OFF applied (hwnd={hwnd_val})")
             except Exception as exc:
                 self._log(f"[WindowStyle Error] {exc!r}")

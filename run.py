@@ -319,7 +319,7 @@ def main():
         _window_holder = {"window": None}
         _style_ctrl = WindowStyleController(log_fn=log_msg)
         _win_prefs_file = DATA_DIR / "window_prefs.json"
-        _win_state = {"close_behavior": "exit", "force_quit": False}
+        _win_state = {"close_behavior": "exit", "force_quit": False, "resize_seq": 0}
 
         def _load_win_prefs():
             try:
@@ -380,6 +380,8 @@ def main():
             # The overlay is click-through, so it cannot be dragged
             if _style_ctrl.is_overlay:
                 return
+            if start.h != end.h:
+                _style_ctrl.note_expanded()
             result = window_placement.drag_end(_win_state["placement"], monitors, start, end, insets)
             if result is None:
                 return
@@ -484,9 +486,23 @@ def main():
                 return {"ok": True, "height": client_h}
 
             def _resize_later(self, **bounds):
+                _win_state["resize_seq"] += 1
+                seq = _win_state["resize_seq"]
+
                 def _resize_async():
                     time.sleep(0.04)
+                    if seq != _win_state["resize_seq"]:
+                        return  # a newer request replaces this one
                     try:
+                        if _style_ctrl.is_overlay:
+                            # Only content fits apply to the overlay, within its limit
+                            if "client_height" not in bounds:
+                                return
+                            bounds["max_height"] = _style_ctrl.max_height
+                        elif "client_height" in bounds:
+                            bounds["on_resize"] = _style_ctrl.note_fit
+                        else:
+                            _style_ctrl.note_expanded()
                         set_window_bounds(_window_holder.get("window"),
                                           placement=_win_state["placement"], **bounds)
                     except Exception as exc:
@@ -561,6 +577,7 @@ def main():
                 win = _window_holder.get("window")
                 w = max(500, int(width))
                 h = max(160, int(height))
+                _style_ctrl.note_expanded()
                 try:
                     set_window_bounds(win, width=w, height=h, restore=True,
                                       placement=_win_state["placement"])
