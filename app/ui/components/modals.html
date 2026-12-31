@@ -168,6 +168,19 @@
               </label>
             </div>
 
+            <!-- Overlay Opacity (LIVE Mode) -->
+            <div class="btn-live-overlay-only" style="margin-top: 10px; display: none; align-items: center; justify-content: space-between; gap: 10px; background: rgba(0,0,0,0.25); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); flex-wrap: wrap;">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: bold; color: #a7f3d0;" data-i18n="settings_live_overlay_opacity_title">🌫️ オーバーレイの不透明度 (LIVE)</div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary);" data-i18n="settings_live_overlay_opacity_desc">数値が小さいほど背景が透けます（30〜100%）。</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <input type="range" id="setting-live-overlay-opacity" min="30" max="100" step="1" value="80" style="accent-color: #10b981; cursor: pointer; width: 160px;">
+                <input type="number" id="setting-live-overlay-opacity-num" class="search-input" min="30" max="100" step="1" value="80" style="width: 60px; padding: 2px 4px; font-size: 0.78rem; text-align: right;">
+                <span style="font-size: 0.78rem; color: var(--text-secondary);">%</span>
+              </div>
+            </div>
+
             <!-- Window Placement & Grid Snap (LIVE Mode) -->
             <div class="live-placement-card">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">

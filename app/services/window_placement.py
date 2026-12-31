@@ -18,6 +18,12 @@ AREAS = ("workarea", "screen")
 SNAP_STEPS = (0, 5, 10)
 MAX_OFFSET = 20000
 
+# Overlay opacity in percent. The floor keeps the window from becoming invisible;
+# the default matches the former fixed alpha of 205/255.
+OPACITY_MIN = 30
+OPACITY_MAX = 100
+OPACITY_DEFAULT = 80
+
 DEFAULT_PLACEMENT = {
     "enabled": False,
     "anchor": "top-left",
@@ -124,6 +130,34 @@ def overlay_fit_height(target: int, minimum: int, maximum: int, current: int, de
     if 0 < current - height <= dead_band and current <= maximum:
         return current
     return height
+
+
+def clamp_opacity(value) -> int:
+    """A percentage typed or dragged in the UI, brought into range."""
+    try:
+        return max(OPACITY_MIN, min(OPACITY_MAX, int(round(float(value)))))
+    except (TypeError, ValueError, OverflowError):
+        return OPACITY_DEFAULT
+
+
+def load_opacity(path: Path, mode: str) -> int:
+    """The saved percentage; a missing, damaged or out-of-range one gives the default."""
+    section = _read_prefs_file(path).get("overlay_opacity")
+    value = section.get(mode) if isinstance(section, dict) else None
+    if type(value) is int and OPACITY_MIN <= value <= OPACITY_MAX:
+        return value
+    return OPACITY_DEFAULT
+
+
+def save_opacity(path: Path, mode: str, percent) -> None:
+    """Writes one app mode's opacity, keeping every other key in the file."""
+    data = _read_prefs_file(path)
+    section = data.get("overlay_opacity")
+    if not isinstance(section, dict):
+        section = {}
+    section[mode] = clamp_opacity(percent)
+    data["overlay_opacity"] = section
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def select_monitor(monitors: Sequence[Monitor], monitor_id: str) -> Monitor:

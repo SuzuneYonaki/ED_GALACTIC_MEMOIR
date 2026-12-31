@@ -7888,6 +7888,7 @@ async function syncWindowPrefsFromBackend() {
       if (prefs.placement) {
         setWindowPlacementUI(prefs.placement);
       }
+      setOverlayOpacityUI(prefs.overlay_opacity);
     }
   } catch (e) {}
 }
@@ -7903,6 +7904,58 @@ function sendWindowControl(endpoint, pyMethodName, payload, pyArgs) {
       try { api[pyMethodName](...pyArgs); } catch (e) {}
     }
   });
+}
+
+function setOverlayOpacityUI(percent) {
+  if (typeof percent !== 'number') return;
+  ['setting-live-overlay-opacity', 'setting-live-overlay-opacity-num'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = String(percent);
+  });
+}
+
+// Slider and number box follow each other; the value is applied while it changes
+function initOverlayOpacityUI() {
+  const slider = document.getElementById('setting-live-overlay-opacity');
+  const num = document.getElementById('setting-live-overlay-opacity-num');
+  if (!slider || !num || slider.dataset.bound) return;
+  slider.dataset.bound = '1';
+
+  let sendTimer = null;
+  const send = () => {
+    if (sendTimer || state.appMode !== 'live') return;
+    sendTimer = setTimeout(() => {
+      sendTimer = null;
+      const opacity = Number(slider.value);
+      sendWindowControl('/api/window/overlay_opacity', 'set_overlay_opacity', { opacity }, [opacity]);
+    }, 80);
+  };
+
+  slider.addEventListener('input', () => {
+    num.value = slider.value;
+    send();
+  });
+  // While typing, only values already in range are taken over
+  num.addEventListener('input', () => {
+    const value = Number(num.value);
+    if (Number.isInteger(value) && value >= Number(slider.min) && value <= Number(slider.max)) {
+      slider.value = String(value);
+      send();
+    }
+  });
+  num.addEventListener('change', () => {
+    const value = Math.round(Number(num.value));
+    if (num.value !== '' && Number.isFinite(value)) slider.value = String(value); // a range input clamps
+    num.value = slider.value;
+    send();
+  });
+
+  // The saved value may already be shown (pywebviewready) or still be on its way
+  const api = window.pywebview && window.pywebview.api;
+  const prefs = api && typeof api.get_window_prefs === 'function'
+    ? api.get_window_prefs()
+    : fetch('/api/window/prefs').then((res) => (res.ok ? res.json() : null));
+  Promise.resolve(prefs).then((p) => setOverlayOpacityUI(p && p.overlay_opacity)).catch(() => {});
 }
 
 // Shows the saved window placement (also called from Python after a manual drag)
@@ -7983,6 +8036,7 @@ function initWindowPlacementUI() {
 
 function initWindowControlsUI() {
   initWindowPlacementUI();
+  initOverlayOpacityUI();
   const btnPin = document.getElementById('btn-pin-top');
   if (btnPin && !btnPin.dataset.bound) {
     btnPin.dataset.bound = '1';

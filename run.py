@@ -344,6 +344,7 @@ def main():
 
         _load_win_prefs()
         _win_state["placement"] = window_placement.load_placement(_win_prefs_file, APP_MODE)
+        _style_ctrl.set_overlay_opacity(window_placement.load_opacity(_win_prefs_file, APP_MODE))
         _tray_holder = {"tray": None}
 
         def _save_placement():
@@ -527,7 +528,8 @@ def main():
                     try:
                         if flag:
                             _ensure_live_tray()
-                        _style_ctrl.set_overlay_mode(flag, alpha=alpha)
+                        # The saved opacity applies; the alpha callers send is not used
+                        _style_ctrl.set_overlay_mode(flag)
                     except Exception as exc:
                         log_msg(f"[OverlayThread Error] {exc!r}")
                 threading.Thread(target=_do, daemon=True).start()
@@ -545,7 +547,19 @@ def main():
                     "pinned": _style_ctrl.is_pinned,
                     "overlay": _style_ctrl.is_overlay,
                     "placement": dict(_win_state["placement"]),
+                    "overlay_opacity": int(round(_style_ctrl.overlay_opacity * 100)),
                 }
+
+            def set_overlay_opacity(self, percent):
+                if APP_MODE != "live":
+                    return {"ok": False}
+                value = window_placement.clamp_opacity(percent)
+                _style_ctrl.set_overlay_opacity(value)
+                try:
+                    window_placement.save_opacity(_win_prefs_file, APP_MODE, value)
+                except Exception as exc:
+                    log_msg(f"[WindowPrefs Error] {exc!r}")
+                return {"ok": True, "opacity": value}
 
             def set_window_placement(self, patch: dict):
                 if APP_MODE != "live" or not isinstance(patch, dict):
@@ -588,6 +602,7 @@ def main():
         window_api = _WindowApi()
         WINDOW_CONTROL_HOOKS["set_pin"] = window_api.set_always_on_top
         WINDOW_CONTROL_HOOKS["set_overlay"] = window_api.set_overlay_mode
+        WINDOW_CONTROL_HOOKS["set_overlay_opacity"] = window_api.set_overlay_opacity
         WINDOW_CONTROL_HOOKS["set_close_behavior"] = window_api.set_close_behavior
         WINDOW_CONTROL_HOOKS["get_prefs"] = window_api.get_window_prefs
         WINDOW_CONTROL_HOOKS["resize_window"] = window_api.resize_window

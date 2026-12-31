@@ -2725,6 +2725,10 @@ class WindowOverlayRequest(BaseModel):
     alpha: int = 205
 
 
+class WindowOverlayOpacityRequest(BaseModel):
+    opacity: int
+
+
 class WindowCloseBehaviorRequest(BaseModel):
     behavior: str = "exit"
 
@@ -2772,6 +2776,14 @@ def window_overlay_endpoint(req: WindowOverlayRequest):
     fn = WINDOW_CONTROL_HOOKS.get("set_overlay")
     if callable(fn):
         return fn(bool(req.enabled), int(req.alpha))
+    return {"ok": False, "error": "Window hook not attached"}
+
+
+@app.post("/api/window/overlay_opacity")
+def window_overlay_opacity_endpoint(req: WindowOverlayOpacityRequest):
+    fn = WINDOW_CONTROL_HOOKS.get("set_overlay_opacity")
+    if callable(fn):
+        return fn(int(req.opacity))
     return {"ok": False, "error": "Window hook not attached"}
 
 

@@ -47,6 +47,8 @@ OVERLAY_DEAD_BAND = 12
 EXPANDED_MIN_HEIGHT = 440
 # Height the LIVE window is created with (logical px)
 DEFAULT_EXPANDED_HEIGHT = 640
+# At exactly 1.0 WinForms drops the layered style, which click-through needs
+OVERLAY_MAX_OPACITY = 254.5 / 255.0
 
 
 def _run_on_ui_thread(win, fn: Callable[[], None]):
@@ -82,6 +84,11 @@ def outer_height_for_client(client_css: float, dpr: float, frame_height: int) ->
     frame_height is the title bar and borders in physical pixels (0 when borderless).
     """
     return int(math.ceil(client_css * dpr - 1e-6)) + max(0, int(frame_height))
+
+
+def overlay_form_opacity(opacity: float) -> float:
+    """The Form.Opacity to use for a wanted overlay opacity (0..1)."""
+    return max(wp.OPACITY_MIN / 100.0, min(OVERLAY_MAX_OPACITY, float(opacity)))
 
 
 def _window_scale(form) -> float:
@@ -262,6 +269,8 @@ class WindowStyleController:
         self.is_pinned: bool = False
         self.is_overlay: bool = False
         self._saved_min_size = None
+        # Wanted opacity of the overlay (0..1)
+        self.overlay_opacity: float = wp.OPACITY_DEFAULT / 100.0
         # The window as it was before the overlay: (rect, was_maximized)
         self._saved_frame = None
         # Overlay height limit in physical pixels (None while the overlay is off)
@@ -347,8 +356,28 @@ class WindowStyleController:
         _run_on_ui_thread(self._win, _apply)
         return True
 
-    def set_overlay_mode(self, enabled: bool, alpha: int = 205) -> bool:
+    def set_overlay_opacity(self, percent) -> bool:
+        """Takes effect at once while the overlay is on; the normal window stays opaque."""
+        self.overlay_opacity = wp.clamp_opacity(percent) / 100.0
+        if os.name != "nt" or self._win is None:
+            return True
+
+        def _apply():
+            form = getattr(self._win, "native", None)
+            if form is None or not self.is_overlay:
+                return
+            try:
+                form.Opacity = overlay_form_opacity(self.overlay_opacity)
+            except Exception as exc:
+                self._log(f"[WindowStyle Error] {exc!r}")
+
+        _run_on_ui_thread(self._win, _apply)
+        return True
+
+    def set_overlay_mode(self, enabled: bool, alpha: Optional[int] = None) -> bool:
         self.is_overlay = bool(enabled)
+        if alpha is not None:
+            self.overlay_opacity = float(alpha) / 255.0
         if os.name != "nt" or self._win is None:
             return True
 
@@ -377,7 +406,7 @@ class WindowStyleController:
                         self._saved_min_size.Width,
                         logical_to_physical(OVERLAY_MIN_HEIGHT, _window_scale(form)),
                     )
-                    form.Opacity = max(0.35, min(1.0, float(alpha) / 255.0))
+                    form.Opacity = overlay_form_opacity(self.overlay_opacity)
                     form.TopMost = False
                     form.TopMost = True
                     hwnd_val = int(form.Handle.ToInt64())
