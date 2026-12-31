@@ -280,6 +280,10 @@ class WindowStyleController:
         self._expanded_height: Optional[int] = None
         # Called on the UI thread once the overlay has been applied
         self.on_overlay_applied: Optional[Callable[[], None]] = None
+        # Called on the UI thread once the window is back to normal
+        self.on_overlay_restored: Optional[Callable[[], None]] = None
+        # Called on the UI thread after either of the two
+        self.on_overlay_changed: Optional[Callable[[], None]] = None
 
     def _log(self, msg: str):
         if self._log_fn:
@@ -440,6 +444,8 @@ class WindowStyleController:
                     threading.Timer(0.15, lambda: _run_on_ui_thread(self._win, _reassert_topmost)).start()
                     if self.on_overlay_applied is not None:
                         self.on_overlay_applied()
+                    if self.on_overlay_changed is not None:
+                        self.on_overlay_changed()
                 else:
                     hwnd_val = int(form.Handle.ToInt64())
                     hwnd = wintypes.HWND(hwnd_val)
@@ -460,6 +466,10 @@ class WindowStyleController:
                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED,
                     )
                     self._restore_frame(form, WinForms)
+                    if self.on_overlay_restored is not None:
+                        self.on_overlay_restored()
+                    if self.on_overlay_changed is not None:
+                        self.on_overlay_changed()
                     self._log(f"[WindowStyle] Overlay OFF applied (hwnd={hwnd_val})")
             except Exception as exc:
                 self._log(f"[WindowStyle Error] {exc!r}")
@@ -479,7 +489,11 @@ class WinTrayIcon:
         on_exit_overlay: Optional[Callable[[], None]] = None,
         on_quit: Optional[Callable[[], None]] = None,
         log_fn: Optional[Callable[[str], None]] = None,
+        on_toggle_adjust: Optional[Callable[[], None]] = None,
+        adjust_label: Optional[Callable[[], str]] = None,
     ):
+        self.on_toggle_adjust = on_toggle_adjust
+        self.adjust_label = adjust_label
         self.tooltip = tooltip[:63]
         self.icon_path = icon_path
         self.on_restore = on_restore
@@ -535,6 +549,13 @@ class WinTrayIcon:
                 item_overlay = WinForms.ToolStripMenuItem("オーバーレイ解除 (通常操作へ)")
                 item_overlay.Click += lambda s, e: self._dispatch(self.on_exit_overlay)
                 menu.Items.Add(item_overlay)
+
+                if self.on_toggle_adjust is not None and self.adjust_label is not None:
+                    item_adjust = WinForms.ToolStripMenuItem(self.adjust_label())
+                    item_adjust.Click += lambda s, e: self._dispatch(self.on_toggle_adjust)
+                    menu.Items.Add(item_adjust)
+                    # The text depends on the language and on whether the window is open
+                    menu.Opening += lambda s, e: setattr(item_adjust, "Text", self.adjust_label())
 
                 menu.Items.Add(WinForms.ToolStripSeparator())
 

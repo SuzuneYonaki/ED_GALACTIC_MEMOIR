@@ -7792,6 +7792,7 @@ if (typeof window !== 'undefined') {
     });
     scheduleLiveWindowFit(120);
     if (typeof syncWindowPrefsFromBackend === 'function') syncWindowPrefsFromBackend();
+    pushOverlayAdjustLabels();
   });
 }
 
@@ -7956,6 +7957,33 @@ function initOverlayOpacityUI() {
     ? api.get_window_prefs()
     : fetch('/api/window/prefs').then((res) => (res.ok ? res.json() : null));
   Promise.resolve(prefs).then((p) => setOverlayOpacityUI(p && p.overlay_opacity)).catch(() => {});
+}
+
+// The native adjustment window and its tray item take their texts from here
+function pushOverlayAdjustLabels() {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || typeof api.set_adjust_labels !== 'function' || typeof t !== 'function') return;
+  api.set_adjust_labels({
+    title: t('overlay_adjust_title'),
+    opacity: t('overlay_adjust_opacity'),
+    pin: t('overlay_adjust_pin'),
+    exit_overlay: t('overlay_adjust_exit'),
+    tray_open: t('overlay_adjust_tray_open'),
+    tray_close: t('overlay_adjust_tray_close'),
+    'top-left': t('pin_anchor_tl'),
+    'top-center': t('pin_anchor_tc'),
+    'top-right': t('pin_anchor_tr'),
+    'middle-left': t('pin_anchor_ml'),
+    center: t('pin_anchor_mc'),
+    'middle-right': t('pin_anchor_mr'),
+    'bottom-left': t('pin_anchor_bl'),
+    'bottom-center': t('pin_anchor_bc'),
+    'bottom-right': t('pin_anchor_br')
+  });
+}
+if (typeof window !== 'undefined') {
+  window.pushOverlayAdjustLabels = pushOverlayAdjustLabels;
+  window.setOverlayOpacityUI = setOverlayOpacityUI;
 }
 
 // Shows the saved window placement (also called from Python after a manual drag)

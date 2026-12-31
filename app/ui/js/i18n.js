@@ -1096,6 +1096,12 @@ const i18n = {
     settings_live_overlay_title: "🪟 オーバーレイ表示 (LIVE)",
     settings_live_overlay_desc: "最前面・半透明・クリックスルーのオーバーレイ表示を切り替えます（解除はタスクトレイからも行えます）。",
     settings_live_overlay_enable: "有効にする",
+    overlay_adjust_title: "オーバーレイ調整",
+    overlay_adjust_opacity: "不透明度",
+    overlay_adjust_pin: "位置を固定",
+    overlay_adjust_exit: "オーバーレイを解除",
+    overlay_adjust_tray_open: "調整窓を開く",
+    overlay_adjust_tray_close: "調整窓を閉じる",
     settings_live_overlay_opacity_title: "🌫️ オーバーレイの不透明度 (LIVE)",
     settings_live_overlay_opacity_desc: "数値が小さいほど背景が透けます（30〜100%）。",
     settings_switch_mode_desc: "通常版「旅のしおり」とリアルタイム伴走「LIVE」を切り替えます（同じフォルダに両EXEが必要です）。",
@@ -2366,6 +2372,12 @@ const i18n = {
     settings_live_overlay_title: "🪟 Overlay Mode (LIVE)",
     settings_live_overlay_desc: "Toggle always-on-top, translucent click-through overlay mode (can also be restored from system tray).",
     settings_live_overlay_enable: "Enable",
+    overlay_adjust_title: "Overlay Settings",
+    overlay_adjust_opacity: "Opacity",
+    overlay_adjust_pin: "Pin position",
+    overlay_adjust_exit: "Exit overlay",
+    overlay_adjust_tray_open: "Open adjustment window",
+    overlay_adjust_tray_close: "Close adjustment window",
     settings_live_overlay_opacity_title: "🌫️ Overlay Opacity (LIVE)",
     settings_live_overlay_opacity_desc: "Lower values let more of the game show through (30-100%).",
     settings_switch_mode_desc: "Switch between Travelogue (full analysis) and LIVE companion (requires both EXEs in the same folder).",
@@ -2712,6 +2724,9 @@ function setLanguage(lang, skipServerSync = false) {
 
   if (typeof updateStaticTexts === 'function') {
     updateStaticTexts();
+  }
+  if (typeof window !== 'undefined' && typeof window.pushOverlayAdjustLabels === 'function') {
+    window.pushOverlayAdjustLabels();
   }
 }
 

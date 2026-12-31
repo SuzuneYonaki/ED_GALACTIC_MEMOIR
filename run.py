@@ -314,6 +314,7 @@ def main():
             current_monitor_id, watch_window_drag,
         )
         from app.services import window_placement
+        from app.services.overlay_adjust import OverlayAdjust, WinFormsAdjustView
         from app.server.api import WINDOW_CONTROL_HOOKS
 
         _window_holder = {"window": None}
@@ -362,7 +363,16 @@ def main():
             except Exception as exc:
                 log_msg(f"[WindowPlacement Error] {exc!r}")
 
+        def _on_overlay_changed():
+            _adjust.refresh()
+            if _style_ctrl.is_overlay:
+                # The overlay re-asserts topmost shortly after it is applied
+                threading.Timer(0.3, _adjust.raise_window).start()
+
         _style_ctrl.on_overlay_applied = _apply_placement
+        # The position may have been changed from the adjustment window meanwhile
+        _style_ctrl.on_overlay_restored = _apply_placement
+        _style_ctrl.on_overlay_changed = _on_overlay_changed
 
         def _push_placement_to_ui():
             win = _window_holder.get("window")
@@ -395,7 +405,8 @@ def main():
             if rect is not None:
                 set_window_bounds(_window_holder.get("window"), x=rect.x, y=rect.y)
 
-        def _restore_from_tray():
+        def _leave_overlay():
+            """Ends the overlay without bringing the main window to the front."""
             win = _window_holder.get("window")
             if _style_ctrl.is_overlay:
                 _style_ctrl.set_overlay_mode(False)
@@ -404,6 +415,10 @@ def main():
                         win.evaluate_js("if (typeof window.setLiveOverlayUI === 'function') window.setLiveOverlayUI(false);")
                     except Exception:
                         pass
+
+        def _restore_from_tray():
+            win = _window_holder.get("window")
+            _leave_overlay()
             if win is not None:
                 try:
                     win.show()
@@ -458,6 +473,8 @@ def main():
                     on_exit_overlay=_exit_overlay_only,
                     on_quit=_quit_from_tray,
                     log_fn=log_msg,
+                    on_toggle_adjust=_adjust.toggle,
+                    adjust_label=_adjust.tray_label,
                 )
                 _tray_holder["tray"] = tray
             tray.attach_window(_window_holder.get("window"))
@@ -559,7 +576,12 @@ def main():
                     window_placement.save_opacity(_win_prefs_file, APP_MODE, value)
                 except Exception as exc:
                     log_msg(f"[WindowPrefs Error] {exc!r}")
+                _adjust.refresh()
                 return {"ok": True, "opacity": value}
+
+            def set_adjust_labels(self, labels: dict):
+                _adjust.set_labels(labels)
+                return {"ok": True}
 
             def set_window_placement(self, patch: dict):
                 if APP_MODE != "live" or not isinstance(patch, dict):
@@ -574,6 +596,7 @@ def main():
                 _save_placement()
                 if moves:
                     _apply_placement()
+                _adjust.refresh()
                 return {"ok": True, "placement": dict(updated)}
 
             def apply_window_placement(self):
@@ -600,6 +623,45 @@ def main():
                 return {"ok": True, "width": w, "height": h}
 
         window_api = _WindowApi()
+
+        def _run_ui(fn):
+            from app.services.win_tray_overlay import _run_on_ui_thread
+            _run_on_ui_thread(_window_holder.get("window"), fn)
+
+        def _push_to_ui(script: str):
+            # evaluate_js waits for the UI thread, which the adjustment window runs on
+            def _push():
+                try:
+                    _window_holder["window"].evaluate_js(script)
+                except Exception:
+                    pass
+
+            threading.Thread(target=_push, daemon=True).start()
+
+        def _adjust_opacity(value):
+            res = window_api.set_overlay_opacity(value)
+            if res.get("ok"):
+                _push_to_ui("if (typeof window.setOverlayOpacityUI === 'function') "
+                            f"window.setOverlayOpacityUI({int(res['opacity'])});")
+
+        def _adjust_placement(patch: dict):
+            if window_api.set_window_placement(patch).get("ok"):
+                threading.Thread(target=_push_placement_to_ui, daemon=True).start()
+
+        _adjust = OverlayAdjust(
+            run_ui=_run_ui,
+            view_factory=lambda panel: WinFormsAdjustView(
+                panel, getattr(_window_holder.get("window"), "native", None)),
+            get_state=lambda: {
+                "opacity": int(round(_style_ctrl.overlay_opacity * 100)),
+                "placement": dict(_win_state["placement"]),
+                "overlay": _style_ctrl.is_overlay,
+            },
+            set_opacity=_adjust_opacity,
+            set_placement=_adjust_placement,
+            exit_overlay=lambda: threading.Thread(target=_leave_overlay, daemon=True).start(),
+            log_fn=log_msg,
+        )
         WINDOW_CONTROL_HOOKS["set_pin"] = window_api.set_always_on_top
         WINDOW_CONTROL_HOOKS["set_overlay"] = window_api.set_overlay_mode
         WINDOW_CONTROL_HOOKS["set_overlay_opacity"] = window_api.set_overlay_opacity
